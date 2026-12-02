@@ -1,0 +1,3001 @@
+<!DOCTYPE html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><div style="background:#FEF3C7;color:#78350F;font:600 13px -apple-system,sans-serif;padding:6px 12px;text-align:center">Vistazo Student Tracker demo. Sample class from the Reasoning Gate: 27 fictional students, Day 2 (Our Class Data). All names, marks, notes and accommodations are sample data.</div>
+<title>Vistazo Student Tracker (Reasoning Gate sample)</title>
+<div id="app"></div>
+<style>
+  :root { color-scheme: light; }
+  body { background: #fff; color: #1F2937; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .tt-toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: #1F2937; color: #fff; font-size: 14px; padding: 10px 16px; border-radius: 10px; z-index: 50; max-width: 90vw; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  .tt-modal-back { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .tt-modal { background: #fff; border-radius: 12px; padding: 18px; max-width: 420px; width: 100%; font-size: 14px; color: #1F2937; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .tt-modal .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  .tt-modal button { font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid #CBD5D3; background: #fff; cursor: pointer; }
+  .tt-modal button.go { background: #B91C1C; border-color: #B91C1C; color: #fff; }
+  .cloud-status { font-size: 12px; color: #1B7A72; }
+  .cloud-status.err { color: #B91C1C; }
+  #app {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Calibri, sans-serif;
+    color: #1F2937;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 8px 4px 40px;
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .title-block h1 { font-size: 22px; color: #1B7A72; margin: 0 0 2px; }
+  .title-block .sub { color: #E8794A; font-weight: 700; font-size: 14px; margin: 0 0 2px; }
+  .title-block .meta { color: #666; font-size: 12px; margin: 0; }
+  select#classPicker {
+    font-size: 14px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid #CBD5D3; background: #fff; color: #1F2937; max-width: 280px;
+  }
+
+  .recap {
+    background: #FFFBF7;
+    border: 1px solid #F0D9C8;
+    border-left: 4px solid #E8794A;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 10px 0 14px;
+    font-size: 13px;
+  }
+  .recap .recap-title { font-weight: 700; color: #B8501F; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .recap ul { margin: 0; padding-left: 18px; }
+  .recap li { margin-bottom: 3px; color: #333; }
+  .recap .watching-line { margin-top: 8px; font-size: 12px; color: #666; }
+  .recap .watching-line strong { color: #B8501F; }
+
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 16px; }
+  .toolbar button {
+    font-size: 13px; padding: 7px 12px; border-radius: 8px;
+    border: 1px solid #CBD5D3; background: #fff; cursor: pointer; color: #1F2937;
+  }
+  .toolbar button.primary { background: #1B7A72; color: #fff; border-color: #1B7A72; }
+  .toolbar button.toggled { background: #E8794A; color: #fff; border-color: #E8794A; }
+  .toolbar .hint { font-size: 12px; color: #888; margin-left: auto; }
+  .toolbar .add-form { display: flex; gap: 6px; align-items: center; }
+  .toolbar .add-form input {
+    font-size: 13px; padding: 7px 10px; border-radius: 8px; border: 1px solid #CBD5D3; width: 150px;
+  }
+  .toolbar .add-form button { background: #1B7A72; color: #fff; border-color: #1B7A72; }
+  .seat .grade-line { display: block; font-size: 10px; font-weight: 700; margin-top: 2px; pointer-events: none; }
+  .seat .grade-line.grade-a { color: #157347; }
+  .seat .grade-line.grade-b { color: #1D4ED8; }
+  .seat .grade-line.grade-c { color: #B8860B; }
+  .seat .grade-line.grade-d { color: #B8501F; }
+  .seat .grade-line.grade-f { color: #B91C1C; }
+  .seat .grade-line.grade-na { color: #999; }
+  .grade-field-row { display: flex; align-items: center; gap: 8px; }
+  .grade-field-row input { font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid #CBD5D3; width: 130px; }
+  .grade-hidden-note { font-size: 13px; color: #999; font-style: italic; }
+  .add-error { font-size: 12px; color: #B91C1C; margin: -6px 0 10px; min-height: 14px; }
+  .save-indicator { font-size: 12px; color: #1B7A72; opacity: 0; transition: opacity 0.3s; }
+  .save-indicator.show { opacity: 1; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+  .group { border: 1px solid #E3E9E8; border-radius: 10px; padding: 8px; background: #fff; }
+  .group-label { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #1B7A72; margin-bottom: 6px; }
+  .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seat {
+    min-height: 64px; border-radius: 8px; border: 1.5px solid #CBD5D3; background: #fff;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 700; font-size: 17px; padding: 6px 4px; cursor: pointer; user-select: none;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s; position: relative; word-break: break-word;
+  }
+  .seat.empty { background: #FAFAFA; border: 1.5px dashed #E5E5E5; color: #BBB; font-weight: 400; font-size: 14px; cursor: default; }
+  .seat.dragging { opacity: 0.35; }
+  .seat.drag-over { background: #E3F2F0; border-color: #1B7A72; }
+  .seat.selected { background: #E3F2F0; border-color: #1B7A72; box-shadow: 0 0 0 2px #1B7A7233; }
+  .seat.watched { border-left: 4px solid #E8794A; }
+  .seat.absent-today { background: #FDECEC; border-color: #F0B0B0; opacity: 0.75; }
+  .seat .absent-badge { position: absolute; top: 3px; right: 22px; font-size: 9px; font-weight: 700; color: #B91C1C; letter-spacing: 0.03em; pointer-events: none; }
+  .seat.open-detail { background: #E3F2F0; border-color: #1B7A72; }
+  .seat .name-text { pointer-events: none; }
+  .seat .log-count { display: block; font-size: 10px; font-weight: 400; color: #999; pointer-events: none; }
+  .seat .star-badge { position: absolute; top: 3px; left: 5px; font-size: 11px; color: #E8794A; pointer-events: none; }
+  .seat .grip { position: absolute; top: 3px; right: 22px; font-size: 9px; color: #ccc; pointer-events: none; }
+  .seat .delete-btn {
+    position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; border: 1px solid #E5B8B8; color: #C0392B; font-size: 12px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.55;
+    transition: opacity 0.15s, background 0.15s;
+  }
+  .seat .delete-btn:hover { opacity: 1; background: #FEF2F2; }
+  .seat.has-negflag { border-bottom: 4px solid #D97706; }
+  .seat.has-accommodations { border-top: 4px solid #4B5563; }
+  .watch-chip.accom-on { border-color: #1D4ED8; background: #EAF1FD; color: #1D4ED8; font-weight: 700; }
+  .accom-section { margin-bottom: 12px; }
+  .accom-section .accom-label { font-size: 11px; color: #666; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px; }
+  .seat .flag-btn {
+    position: absolute; bottom: 3px; width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+    border: 1.5px solid #D8DEDD; background: #fff; color: #B7BEBC; cursor: pointer; z-index: 2;
+  }
+  .seat .flag-neg { left: 3px; }
+  .seat .flag-pos { right: 3px; }
+  .seat .flag-neg.flagged { background: #FEF3E2; border-color: #D97706; color: #B45309; }
+  .seat .flag-pos.flagged { background: #E9F5EC; border-color: #3D7A4E; color: #2C5B39; }
+
+  .rows-grid { align-items: start; }
+  .zrow { border: 1px solid #E3E9E8; border-radius: 10px; padding: 8px; background: #fff; min-width: 0; }
+  .zig { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 38px; column-gap: 6px; }
+  .zig::before { content: ""; position: absolute; left: 50%; top: 6px; bottom: 6px; border-left: 2px dashed #E3E9E8; }
+  .zig .seat { min-height: 0; margin: 3px 0; }
+  .extra-row { grid-column: 1 / -1; border: 1px dashed #CBD5D3; border-radius: 10px; padding: 8px; background: #FAFAFA; }
+  .extra-row .seats { grid-template-columns: repeat(5, 1fr); }
+  @media (max-width: 480px) { .extra-row .seats { grid-template-columns: 1fr 1fr; } }
+  .front-label { text-align: center; font-size: 12px; color: #888; font-style: italic; margin: -4px 0 14px; }
+  .overflow-note { margin-top: 14px; padding: 10px 12px; background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 8px; font-size: 13px; color: #B91C1C; }
+
+  .detail-panel {
+    margin-top: 18px; border: 1.5px solid #1B7A72; border-radius: 10px; padding: 14px; background: #F5FBFA;
+  }
+  .detail-panel .detail-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .detail-panel .detail-head h2 { font-size: 16px; color: #1B7A72; margin: 0; }
+  .detail-panel .close-btn { background: none; border: none; font-size: 18px; cursor: pointer; color: #888; }
+  .watch-toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .watch-toggle-row button {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #CBD5D3; background: #fff; cursor: pointer;
+  }
+  .watch-toggle-row button.on { border-color: #E8794A; background: #FDF0E8; color: #B8501F; font-weight: 700; }
+  .watch-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .watch-chip {
+    display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+    border: 1.5px solid #CBD5D3; background: #fff; font-size: 13px; cursor: pointer; user-select: none;
+  }
+  .watch-chip .star { font-size: 12px; }
+  .watch-chip.absent-on { border-color: #B91C1C; background: #FDECEC; color: #B91C1C; font-weight: 700; }
+  .reason-box textarea {
+    width: 100%; box-sizing: border-box; font-size: 13px; font-family: inherit; border: 1px solid #CBD5D3;
+    border-radius: 8px; padding: 8px 10px; resize: vertical; min-height: 34px; margin-bottom: 10px;
+  }
+  .log-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 12px; }
+  .log-form label { display: flex; flex-direction: column; font-size: 11px; color: #666; font-weight: 700; gap: 3px; }
+  .log-form select, .log-form input[type=date] {
+    font-size: 13px; padding: 7px 8px; border-radius: 8px; border: 1px solid #CBD5D3; background: #fff; color: #1F2937;
+  }
+  .log-form textarea {
+    font-size: 13px; font-family: inherit; padding: 7px 8px; border-radius: 8px; border: 1px solid #CBD5D3;
+    resize: vertical; min-height: 38px; flex: 1 1 220px;
+  }
+  .log-form .field-note { flex: 1 1 220px; }
+  .log-form button.primary {
+    background: #1B7A72; color: #fff; border: 1px solid #1B7A72; border-radius: 8px; padding: 8px 16px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .entry-list { display: flex; flex-direction: column; gap: 6px; }
+  .entry {
+    display: flex; gap: 10px; align-items: flex-start; border: 1px solid #E3E9E8; border-radius: 8px;
+    padding: 6px 10px; background: #fff;
+  }
+  .entry .date-col { font-size: 11px; color: #888; width: 46px; flex-shrink: 0; padding-top: 2px; }
+  .entry .body-col { flex: 1; }
+  .entry .tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .tag.behavior { background: #FDECEC; color: #B91C1C; }
+  .tag.academic { background: #EAF1FD; color: #1D4ED8; }
+  .tag.acmo { background: #F3E8FF; color: #6B21A8; }
+  .tag.positive { background: #E9F7EE; color: #157347; }
+  .tag.parent { background: #FDF0E8; color: #B8501F; }
+  .tag.accommodation { background: #EAF1FD; color: #1D4ED8; }
+  .tag.other { background: #F1F1F1; color: #555; }
+  .entry .note-text { font-size: 13px; color: #333; white-space: pre-wrap; margin-top: 3px; }
+  .entry .del-btn { background: none; border: none; color: #C0392B; cursor: pointer; font-size: 15px; opacity: 0.5; }
+  .entry .del-btn:hover { opacity: 1; }
+  .empty-note { color: #999; font-size: 13px; font-style: italic; }
+
+  .full-log-panel { margin-top: 18px; border: 1px solid #E3E9E8; border-radius: 10px; padding: 14px; background: #fff; }
+  .full-log-panel h2 { font-size: 15px; color: #1B7A72; margin: 0 0 10px; }
+  .log-filter-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; font-size: 12px; color: #555; flex-wrap: wrap; }
+  .log-filter-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+  .who-needs-panel {
+    margin: 10px 0 18px; border: 1.5px solid #1D4ED8; border-radius: 10px; padding: 14px; background: #F5F8FE;
+  }
+  .who-needs-panel h2 { font-size: 15px; color: #1D4ED8; margin: 0 0 8px; }
+  .who-needs-panel .scope-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
+  .who-needs-result { margin-top: 12px; }
+  .who-needs-result .result-group { margin-bottom: 10px; }
+  .who-needs-result .result-group h3 { font-size: 12px; color: #1D4ED8; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .who-needs-result .result-group ul { margin: 0; padding-left: 18px; font-size: 13px; }
+  .who-needs-empty { font-size: 13px; color: #888; font-style: italic; }
+
+  /* ---------- AcMo (Academic Monitoring) ---------- */
+  .toolbar button.acmo-on { background: #1B7A72; color: #fff; border-color: #1B7A72; font-weight: 700; }
+  .acmo-panel { margin: 4px 0 16px; border: 1.5px solid #1B7A72; border-radius: 10px; padding: 12px 14px; background: #F5FBFA; }
+  .acmo-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .acmo-top select { font-size: 14px; padding: 7px 8px; border-radius: 8px; border: 1px solid #CBD5D3; background: #fff; max-width: 100%; }
+  .acmo-look { margin: 10px 0 8px; background: #fff; border: 1px solid #E3E9E8; border-left: 4px solid #E8794A; border-radius: 8px; padding: 8px 12px; }
+  .acmo-look .lbl { font-size: 11px; font-weight: 700; color: #B8501F; text-transform: uppercase; letter-spacing: 0.03em; }
+  .acmo-look .txt { font-size: 15px; font-weight: 700; color: #1F2937; margin: 2px 0 4px; }
+  .acmo-look ol { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: #333; }
+  .acmo-laps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .acmo-laps .lap-btn { font-size: 14px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid #CBD5D3; background: #fff; cursor: pointer; }
+  .acmo-laps .lap-btn.on { background: #1B7A72; border-color: #1B7A72; color: #fff; font-weight: 700; }
+  .acmo-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .acmo-count { font-size: 13px; background: #fff; border: 1px solid #E3E9E8; border-radius: 8px; padding: 6px 10px; }
+  .acmo-count strong { font-size: 16px; }
+  .acmo-count.goal-met strong { color: #157347; }
+  .acmo-count.goal-not strong { color: #B8501F; }
+  .acmo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .acmo-actions button { font-size: 13px; padding: 7px 12px; border-radius: 8px; border: 1px solid #CBD5D3; background: #fff; cursor: pointer; }
+  .acmo-actions button.primary { background: #1B7A72; color: #fff; border-color: #1B7A72; }
+  .acmo-key { font-size: 12px; color: #555; margin-top: 8px; }
+  .acmo-key span { display: inline-block; margin-right: 10px; }
+  .acmo-edit textarea, .acmo-edit input { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 13px; border: 1px solid #CBD5D3; border-radius: 8px; padding: 6px 8px; margin: 3px 0 6px; }
+  .acmo-edit .lesson-block { border-top: 1px solid #E3E9E8; padding-top: 8px; margin-top: 8px; }
+  .acmo-edit .lesson-block h3 { font-size: 13px; margin: 0 0 4px; color: #1B7A72; }
+  .seat.acmo-got { background: #E9F5EC; border-color: #3D7A4E; }
+  .seat.acmo-mis { background: #FEF3E2; border-color: #D97706; }
+  .seat.acmo-conf { background: #EAF1FD; border-color: #1D4ED8; }
+  .seat.acmo-conf .acmo-mark { color: #1D4ED8; }
+  .seat.acmo-ns { background: #EEF0F3; border-color: #94A3B8; }
+  .seat .acmo-mark { position: absolute; top: 2px; right: 4px; font-size: 13px; font-weight: 800; pointer-events: none; }
+  .seat.acmo-got .acmo-mark { color: #2C5B39; }
+  .seat.acmo-mis .acmo-mark { color: #B45309; }
+  .seat.acmo-ns .acmo-mark { color: #475569; }
+  .acmo-selects { display: flex; flex-wrap: wrap; gap: 12px; }
+  .acmo-selects label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #555; }
+  .acmo-selects select { font-size: 16px; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #1B7A72; background: #fff; color: #1F2937; min-width: 180px; }
+  .seat .flag-neg.flagged { background: #FDECEC; border-color: #B91C1C; color: #B91C1C; }
+  .seat .flag-btn { font-size: 13px; width: auto; min-width: 24px; padding: 0 5px; border-radius: 12px; }
+  .pass-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0 10px; font-size: 14px; }
+  .pass-count.got strong { color: #2C5B39; font-size: 16px; }
+  .pass-count.mis strong { color: #B91C1C; font-size: 16px; }
+  .pass-undo { font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid #CBD5D3; background: #fff; cursor: pointer; }
+  .pass-undo:disabled { opacity: 0.4; cursor: default; }
+  .pass-note-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; flex-wrap: wrap; }
+  .pass-note-row textarea { flex: 1 1 260px; font-size: 14px; font-family: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #CBD5D3; min-height: 44px; resize: vertical; }
+  .pass-note-row button.primary { background: #1B7A72; color: #fff; border: 1px solid #1B7A72; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  #groupGrid { margin-bottom: 40px; }
+  #fullLogZone .full-log-panel, #flagTrackerZone .full-log-panel { margin-top: 28px; }
+  .acmo-mk-btn { font-size: 14px; font-weight: 700; padding: 9px 14px; border-radius: 8px; cursor: pointer; background: #fff; }
+  .acmo-mk-btn.ns { border: 1.5px solid #64748B; color: #334155; }
+  .acmo-mk-btn.conf { border: 1.5px solid #1D4ED8; color: #1D4ED8; }
+  .acmo-mk-btn.ns.on { background: #475569; color: #fff; }
+  .acmo-mk-btn.conf.on { background: #1D4ED8; color: #fff; }
+  .seat .acmo-act { position: absolute; top: 2px; left: 18px; font-size: 10px; font-weight: 800; color: #6B21A8; pointer-events: none; }
+  .acmo-icap { font-size: 12px; color: #555; margin-top: 6px; }
+  .seat .acmo-prev { position: absolute; bottom: 2px; left: 28px; right: 28px; font-size: 9px; color: #777; font-weight: 400; pointer-events: none; }
+</style>
+
+<script>
+(function () {
+  const ROSTERS = {"a_p1": {"label": "Period 1 (sample)", "course": "Introduction to Computer Science", "seats": ["Maya R.", "Jayden K.", "Elena M.", "Devon T.", "Sofia L.", "Marcus W.", "Chloe B.", "Lucas H.", "Aaliyah P.", "Liam C.", "Zoe K.", "Noah G.", "Amara J.", "Ethan S.", "Isabella N.", "Jackson V.", "Ava D.", "Mateo F.", "Olivia B.", "Benjamin W.", "Harper L.", "Elijah R.", "Mia T.", "Gabriel S.", "Charlotte M.", "Daniel P.", "Kayla H."], "overflow": [], "count": 27}};
+
+  // Date -> lesson label, pulled from the current Pacing Guide, so absences
+  // can show what was actually happening in class that day.
+  const LESSON_BY_DATE = {"2026-08-03": "Staff Professional Development \u2014 No Students", "2026-08-04": "Staff Professional Development \u2014 No Students", "2026-08-05": "Staff Professional Development \u2014 No Students", "2026-08-06": "Staff Professional Development \u2014 No Students", "2026-08-07": "Staff Professional Development \u2014 No Students", "2026-08-10": "Staff Professional Development \u2014 No Students", "2026-08-11": "Welcome to Computer Science: Building Our Classroom Community", "2026-08-12": "Welcome to Computer Science: Building Our Classroom Community", "2026-08-13": "Open \u2014 not yet assigned", "2026-08-14": "Open \u2014 not yet assigned", "2026-08-17": "Open \u2014 not yet assigned", "2026-08-18": "Open \u2014 not yet assigned", "2026-08-19": "Open \u2014 not yet assigned", "2026-08-20": "1.1 \u2014 Digital Footprint and Reputation", "2026-08-21": "1.2 \u2014 Cyberbullying", "2026-08-24": "1.2 \u2014 Cyberbullying", "2026-08-25": "1.3 \u2014 Internet Safety", "2026-08-26": "1.3 \u2014 Internet Safety", "2026-08-27": "1.4 \u2014 Creative Credit & Copyright", "2026-08-28": "1.4 \u2014 Creative Credit & Copyright", "2026-08-31": "1.6 \u2014 Terms of Service and Privacy Policies", "2026-09-01": "1.6 \u2014 Terms of Service and Privacy Policies", "2026-09-02": "State Testing", "2026-09-03": "State Testing", "2026-09-04": "1.7 \u2014 Computer Science Careers", "2026-09-07": "Vacation \u2014 No School", "2026-09-08": "1.7 \u2014 Computer Science Careers", "2026-09-09": "1.8 \u2014 Future of Computing", "2026-09-10": "1.8 \u2014 Future of Computing", "2026-09-11": "1.9 \u2014 Our Digital World", "2026-09-14": "1.9 \u2014 Our Digital World", "2026-09-15": "1.5 \u2014 Project: Public Service Announcement", "2026-09-16": "2.1 \u2014 What is Cybersecurity?", "2026-09-17": "2.1 \u2014 What is Cybersecurity?", "2026-09-18": "2.2 \u2014 The CIA Triad", "2026-09-21": "2.2 \u2014 The CIA Triad", "2026-09-22": "2.3 \u2014 Security", "2026-09-23": "2.3 \u2014 Security", "2026-09-24": "2.4 \u2014 Hacking Ethics", "2026-09-25": "2.4 \u2014 Hacking Ethics", "2026-09-28": "2.5 \u2014 Web Tracking", "2026-09-29": "2.5 \u2014 Web Tracking", "2026-09-30": "2.6 \u2014 Cybersecurity Quiz", "2026-10-01": "2.6 \u2014 Cybersecurity Quiz", "2026-10-02": "3.1 \u2014 What is Data Science?", "2026-10-05": "3.1 \u2014 What is Data Science?", "2026-10-06": "3.2 \u2014 Information Literacy", "2026-10-07": "3.2 \u2014 Information Literacy", "2026-10-08": "3.3 \u2014 Gathering Data", "2026-10-09": "Staff Professional Development \u2014 No Students", "2026-10-12": "Vacation \u2014 No School", "2026-10-13": "Vacation \u2014 No School", "2026-10-14": "Vacation \u2014 No School", "2026-10-15": "Vacation \u2014 No School", "2026-10-16": "Vacation \u2014 No School", "2026-10-19": "3.3 \u2014 Gathering Data", "2026-10-20": "3.4 \u2014 Visualizing and Interpreting Data", "2026-10-21": "3.4 \u2014 Visualizing and Interpreting Data", "2026-10-22": "3.5 \u2014 Data Collection & Limitations", "2026-10-23": "3.5 \u2014 Data Collection & Limitations", "2026-10-26": "3.6 \u2014 Data", "2026-10-27": "3.6 \u2014 Data", "2026-10-28": "4.1 \u2014 Introduction to Programming With Karel", "2026-10-29": "4.1 \u2014 Introduction to Programming With Karel", "2026-10-30": "4.2 \u2014 More Basic Karel", "2026-11-02": "4.2 \u2014 More Basic Karel", "2026-11-03": "4.3 \u2014 Karel Can't Turn Right", "2026-11-04": "4.3 \u2014 Karel Can't Turn Right", "2026-11-05": "4.4 \u2014 Functions in Karel", "2026-11-06": "4.4 \u2014 Functions in Karel", "2026-11-09": "4.5 \u2014 The Start Function", "2026-11-10": "4.5 \u2014 The Start Function", "2026-11-11": "Vacation \u2014 No School", "2026-11-12": "4.6 \u2014 Top Down Design and Decomposition in Karel", "2026-11-13": "4.6 \u2014 Top Down Design and Decomposition in Karel", "2026-11-16": "4.7 \u2014 Commenting Your Code", "2026-11-17": "4.7 \u2014 Commenting Your Code", "2026-11-18": "4.8 \u2014 Abstraction", "2026-11-19": "4.8 \u2014 Abstraction", "2026-11-20": "4.9 \u2014 Super Karel", "2026-11-23": "Vacation \u2014 No School", "2026-11-24": "Vacation \u2014 No School", "2026-11-25": "Vacation \u2014 No School", "2026-11-26": "Vacation \u2014 No School", "2026-11-27": "Vacation \u2014 No School", "2026-11-30": "4.9 \u2014 Super Karel", "2026-12-01": "4.10 \u2014 For Loops", "2026-12-02": "4.10 \u2014 For Loops", "2026-12-03": "4.11 \u2014 If Statements", "2026-12-04": "4.11 \u2014 If Statements", "2026-12-07": "4.12 \u2014 If/Else Statements", "2026-12-08": "4.12 \u2014 If/Else Statements", "2026-12-09": "4.13 \u2014 While Loops in Karel", "2026-12-10": "4.13 \u2014 While Loops in Karel", "2026-12-11": "4.14 \u2014 Control Structures Example", "2026-12-14": "4.14 \u2014 Control Structures Example", "2026-12-15": "4.15 \u2014 More Karel Examples and Testing", "2026-12-16": "4.15 \u2014 More Karel Examples and Testing", "2026-12-17": "4.16 \u2014 How to Indent Your Code", "2026-12-18": "4.16 \u2014 How to Indent Your Code", "2026-12-21": "Vacation \u2014 No School", "2026-12-22": "Vacation \u2014 No School", "2026-12-23": "Vacation \u2014 No School", "2026-12-24": "Vacation \u2014 No School", "2026-12-25": "Vacation \u2014 No School", "2026-12-28": "Vacation \u2014 No School", "2026-12-29": "Vacation \u2014 No School", "2026-12-30": "Vacation \u2014 No School", "2026-12-31": "Vacation \u2014 No School", "2027-01-01": "Vacation \u2014 No School", "2027-01-04": "Staff Professional Development \u2014 No Students", "2027-01-05": "4.18 \u2014 Programming with Karel Quiz", "2027-01-06": "4.18 \u2014 Programming with Karel Quiz", "2027-01-07": "Unit 4 Review / Debugging Practice (bonus review \u2014 A-day sections only, no B-day equivalent this pair)", "2027-01-08": "Unit 4 Review / Debugging Practice (bonus review \u2014 A-day sections only, no B-day equivalent this pair)", "2027-01-11": "5.1 \u2014 Hello World", "2027-01-12": "5.1 \u2014 Hello World", "2027-01-13": "5.2 \u2014 Variables", "2027-01-14": "5.2 \u2014 Variables", "2027-01-15": "5.3 \u2014 User Input", "2027-01-18": "Vacation \u2014 No School", "2027-01-19": "5.3 \u2014 User Input", "2027-01-20": "5.4 \u2014 Basic Math in JavaScript", "2027-01-21": "5.4 \u2014 Basic Math in JavaScript", "2027-01-22": "5.5 \u2014 Using Graphics in JavaScript", "2027-01-25": "5.5 \u2014 Using Graphics in JavaScript", "2027-01-26": "5.6 \u2014 Using RGB to Create Colors", "2027-01-27": "5.6 \u2014 Using RGB to Create Colors", "2027-01-28": "5.7 \u2014 Programming with JavaScript Quiz", "2027-01-29": "5.7 \u2014 Programming with JavaScript Quiz", "2027-02-01": "6.1 \u2014 Booleans", "2027-02-02": "6.1 \u2014 Booleans", "2027-02-03": "6.2 \u2014 Logical Operators", "2027-02-04": "6.2 \u2014 Logical Operators", "2027-02-05": "6.3 \u2014 Comparison Operators", "2027-02-08": "6.3 \u2014 Comparison Operators", "2027-02-09": "6.4 \u2014 If Statements", "2027-02-10": "6.4 \u2014 If Statements", "2027-02-11": "6.5 \u2014 For Loops in JavaScript", "2027-02-12": "6.5 \u2014 For Loops in JavaScript", "2027-02-15": "Staff Professional Development \u2014 No Students", "2027-02-16": "6.6 \u2014 General For Loops", "2027-02-17": "6.6 \u2014 General For Loops", "2027-02-18": "6.7 \u2014 For Loop Practice", "2027-02-19": "6.7 \u2014 For Loop Practice", "2027-02-22": "6.8 \u2014 Random Numbers", "2027-02-23": "6.8 \u2014 Random Numbers", "2027-02-24": "6.9 \u2014 While Loops", "2027-02-25": "6.9 \u2014 While Loops", "2027-02-26": "6.10 \u2014 Loop and a Half", "2027-03-01": "6.10 \u2014 Loop and a Half", "2027-03-02": "6.11 \u2014 Javascript Control Structures Quiz", "2027-03-03": "6.11 \u2014 Javascript Control Structures Quiz", "2027-03-04": "7.1 \u2014 Functions and Parameters 1", "2027-03-05": "7.1 \u2014 Functions and Parameters 1", "2027-03-08": "7.2 \u2014 Functions and Parameters 2", "2027-03-09": "7.2 \u2014 Functions and Parameters 2", "2027-03-10": "7.3 \u2014 Functions and Parameters 3", "2027-03-11": "7.3 \u2014 Functions and Parameters 3", "2027-03-12": "7.4 \u2014 Functions and Return Values 1", "2027-03-15": "7.4 \u2014 Functions and Return Values 1", "2027-03-16": "7.5 \u2014 Functions and Return Values 2", "2027-03-17": "7.5 \u2014 Functions and Return Values 2", "2027-03-18": "7.6 \u2014 Timers", "2027-03-19": "Staff Professional Development \u2014 No Students", "2027-03-22": "Vacation \u2014 No School", "2027-03-23": "Vacation \u2014 No School", "2027-03-24": "Vacation \u2014 No School", "2027-03-25": "Vacation \u2014 No School", "2027-03-26": "Vacation \u2014 No School", "2027-03-29": "7.6 \u2014 Timers", "2027-03-30": "7.7 \u2014 Random Circles", "2027-03-31": "7.7 \u2014 Random Circles", "2027-04-01": "7.8 \u2014 Random Ghosts", "2027-04-02": "7.8 \u2014 Random Ghosts", "2027-04-05": "7.9 \u2014 Bouncing Ball", "2027-04-06": "7.9 \u2014 Bouncing Ball", "2027-04-07": "7.10 \u2014 Mouse Events: Mouse Clicked", "2027-04-08": "7.10 \u2014 Mouse Events: Mouse Clicked", "2027-04-09": "7.11 \u2014 Intro to Lists/Arrays", "2027-04-12": "7.11 \u2014 Intro to Lists/Arrays", "2027-04-13": "7.12 \u2014 Adding/Removing From an Array", "2027-04-14": "7.12 \u2014 Adding/Removing From an Array", "2027-04-15": "7.13 \u2014 Array Length and Looping Through Arrays", "2027-04-16": "7.13 \u2014 Array Length and Looping Through Arrays", "2027-04-19": "7.14 \u2014 Iterating Over an Array", "2027-04-20": "7.14 \u2014 Iterating Over an Array", "2027-04-21": "7.15 \u2014 JavaScript vs Karel", "2027-04-22": "7.15 \u2014 JavaScript vs Karel", "2027-04-23": "7.16 \u2014 Functions and Parameters Quiz", "2027-04-26": "7.16 \u2014 Functions and Parameters Quiz", "2027-04-27": "8.1 \u2014 Intro to Design Thinking", "2027-04-28": "8.1 \u2014 Intro to Design Thinking", "2027-04-29": "8.2 \u2014 Prototype", "2027-04-30": "8.2 \u2014 Prototype", "2027-05-03": "8.3 \u2014 Test", "2027-05-04": "8.3 \u2014 Test", "2027-05-05": "8.4 \u2014 Project Prep and Development", "2027-05-06": "8.4 \u2014 Project Prep and Development", "2027-05-07": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-10": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-11": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-12": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-13": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-14": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-17": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-18": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-19": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-20": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-21": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-24": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-25": "Buffer day \u2014 catch-up, review, or reteach", "2027-05-26": "Staff Professional Development \u2014 No Students", "2027-05-27": "Vacation \u2014 No School", "2027-05-28": "Vacation \u2014 No School"};
+
+  function lessonForDate(dateStr) {
+    return LESSON_BY_DATE[dateStr] || null;
+  }
+
+  const CLASS_ORDER = ["a_p1"];
+  const STORAGE_KEY = "vistazoGateSample_v1";
+
+  const TAGS = [
+    { id: "behavior", label: "Behavior concern" },
+    { id: "academic", label: "Redirect" },
+    { id: "positive", label: "Positive note" },
+    { id: "parent", label: "Parent contact needed" },
+    { id: "accommodation", label: "Accommodation given" },
+    { id: "acmo", label: "Active monitoring note" },
+    { id: "other", label: "Other" },
+  ];
+
+  // Only these show up when logging a NEW note. Old notes tagged with the
+  // other TAGS above (positive/parent/accommodation/other) still display
+  // correctly everywhere — they just aren't offered as new choices anymore.
+  const NEW_ENTRY_TAGS = [
+    { id: "behavior", label: "Behavior" },
+    { id: "academic", label: "Redirect" },
+  ];
+
+  const ACCOMMODATIONS = [
+    "Alt Modified Curriculum",
+    "Read Aloud",
+    "Rests and Breaks",
+    "Extended Time",
+    "Copy of teacher notes/lecture",
+    "Eliminate Answer Choices",
+    "Give Directions in Alternative Format",
+    "Give Directions in Small, Distinct Steps",
+    "Planned/Preferential Seating",
+    "Repeat Oral Instructions Verbatim",
+    "Frequent Checks for Understanding",
+    "Test Corrections",
+  ];
+
+  // Demo copy: invented accommodations for fictional students (no real IEP/504 data).
+  const SEED_ACCOMMODATIONS = {
+  "a_p1": {
+    "Devon T.": [
+      "Read Aloud",
+      "Extended Time",
+      "Give Directions in Small, Distinct Steps"
+    ],
+    "Liam C.": [
+      "Extended Time",
+      "Planned/Preferential Seating"
+    ],
+    "Isabella N.": [
+      "Rests and Breaks",
+      "Extended Time",
+      "Frequent Checks for Understanding"
+    ],
+    "Mateo F.": [
+      "Read Aloud",
+      "Eliminate Answer Choices"
+    ]
+  }
+};
+
+  const app = document.getElementById("app");
+
+  let currentClassId = CLASS_ORDER[0];
+  let currentArrangement = null;
+  let selectedIndex = null;
+  let rearrangeMode = false;
+  let detailTarget = null; // student name, or "__general__", or null (closed)
+  let sessionDate = null; // set to todayStr() once helper is defined
+  let attendanceOpen = false;
+  let saveTimeout = null;
+  let sheetJsPromise = null;
+  let whoNeedsOpen = false;
+  let whoNeedsSelected = [];
+  let whoNeedsAllClasses = false;
+  let privacyMode = true;
+  let recapRevealed = false;
+  let gradesImportOpen = false;
+  let acmoMode = false;
+  let acmoLap = 0;
+  let acmoEditOpen = false;
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!parsed.attendance) parsed.attendance = {};
+        if (!parsed.attendanceTaken) parsed.attendanceTaken = {};
+        if (!parsed.reminderDismissed) parsed.reminderDismissed = {};
+        if (!parsed.flags) parsed.flags = {};
+        if (!parsed.accommodations) parsed.accommodations = {};
+        if (!parsed.grades) parsed.grades = { Q1: {}, Q2: {}, Q3: {}, Q4: {} };
+        if (!parsed.currentQuarter) parsed.currentQuarter = "Q1";
+        return parsed;
+      }
+    } catch (e) { console.error("Load failed", e); }
+    return { layouts: {}, watchlist: {}, logs: [], attendance: {}, attendanceTaken: {}, reminderDismissed: {}, flags: {}, accommodations: {}, grades: { Q1: {}, Q2: {}, Q3: {}, Q4: {} }, currentQuarter: "Q1", seatFormat: "rows3" };
+  }
+
+  let STORE = loadStore();
+
+  // One-time conversion from the old 8 groups of 4 to the three-row room layout.
+  // Keeps every student and keeps group members next to each other; only seat positions change.
+  const ROWS_FORMAT = "rows3";
+  const B_P2_ROWS = [];
+  function migrateToRows(store) {
+    if (!store || store.seatFormat === ROWS_FORMAT) return false;
+    store.layouts = store.layouts || {};
+    Object.keys(store.layouts).forEach((classId) => {
+      const old = store.layouts[classId] || [];
+      const names = old.filter(Boolean);
+      const arr = new Array(34).fill(null);
+      const sameSet = classId === "b_p2" && names.length === B_P2_ROWS.length && B_P2_ROWS.every((n) => names.includes(n));
+      if (sameSet) {
+        B_P2_ROWS.forEach((n, i) => { arr[i] = n; });
+      } else {
+        names.forEach((n, i) => { if (i < 34) arr[i] = n; });
+      }
+      store.layouts[classId] = arr;
+    });
+    store.seatFormat = ROWS_FORMAT;
+    return true;
+  }
+  const SEAT_PLANS = {};
+  function applySeatPlans(store) {
+    if (!store) return false;
+    store.appliedPlans = store.appliedPlans || {};
+    let changed = false;
+    Object.keys(SEAT_PLANS).forEach((planId) => {
+      const plan = SEAT_PLANS[planId];
+      const old = (store.layouts && store.layouts[plan.classId]) || [];
+      let current = old.filter(Boolean);
+      // Skip plans already applied, unless that left the class with no names (repairs an earlier bug).
+      if (store.appliedPlans[planId] && current.length > 0) return;
+      // A class with no saved seats yet (new browser or fresh copy) takes the names from the plan.
+      if (current.length === 0) current = plan.seats.filter(Boolean);
+      const arr = new Array(34).fill(null);
+      plan.seats.forEach((n, i) => { if (n && current.includes(n)) arr[i] = n; });
+      // Anyone in the class who is not in the plan goes into the first open desk.
+      current.forEach((n) => {
+        if (arr.includes(n)) return;
+        const empty = arr.findIndex((v) => !v);
+        if (empty !== -1) arr[empty] = n;
+      });
+      store.layouts = store.layouts || {};
+      store.layouts[plan.classId] = arr;
+      store.appliedPlans[planId] = true;
+      changed = true;
+    });
+    return changed;
+  }
+  if (migrateToRows(STORE) | applySeatPlans(STORE)) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE)); } catch (e) { console.error("Save failed", e); }
+  }
+  if (Object.keys(STORE.accommodations).length === 0) {
+    STORE.accommodations = JSON.parse(JSON.stringify(SEED_ACCOMMODATIONS));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE)); } catch (e) { console.error("Save failed", e); }
+  }
+
+  function applyRosterFixes(store) { return false; }
+  
+  function renameStudent(store, classId, from, to) {
+    const swapKey = (obj) => { if (obj && Object.prototype.hasOwnProperty.call(obj, from)) { obj[to] = obj[from]; delete obj[from]; } };
+    const lay = store.layouts && store.layouts[classId];
+    if (lay) { const i = lay.indexOf(from); if (i !== -1) lay[i] = to; }
+    swapKey(store.watchlist && store.watchlist[classId]);
+    swapKey(store.accommodations && store.accommodations[classId]);
+    ["attendance", "attendanceTaken", "reminderDismissed", "flags"].forEach((k) => {
+      const byDate = store[k] && store[k][classId];
+      if (byDate && k !== "attendanceTaken") Object.keys(byDate).forEach((d) => swapKey(byDate[d]));
+    });
+    Object.keys(store.grades || {}).forEach((q) => swapKey(store.grades[q] && store.grades[q][classId]));
+    (store.logs || []).forEach((l) => { if (l.classId === classId && l.studentName === from) l.studentName = to; });
+    const recs = store.acmo && store.acmo.records && store.acmo.records[classId];
+    if (recs) Object.keys(recs).forEach((d) => { (recs[d].laps || []).forEach((lap) => swapKey(lap)); (recs[d].acts || []).forEach((lap) => swapKey(lap)); });
+    swapKey(store.acmo && store.acmo.autoWatched && store.acmo.autoWatched[classId]);
+  }
+  function applyRosterFixes1021(store) { return false; }
+
+  // ---------- AcMo (Academic Monitoring) ----------
+  // Each class keeps its own place in the unit. The Look For and criteria for success (CFS)
+  // come with the lesson, so nothing is typed in class. Edits made in "Edit Look Fors" are kept
+  // separately, so they survive when this list is updated in a new version of the file.
+  // Lessons in the order they are taught. rev goes up when a lesson is rewritten, so Look For edits
+  // made to the old version stop applying. Lessons added in the tracker (Add a lesson) are kept in
+  // STORE.acmo.customLessons and slotted in after the lesson they follow.
+  const ACMO_BASE = [
+    { id: "u4d1", rev: 2, title: "Unit 4 Day 1 — What Do Data People Do?",
+      objective: "Students match each data job to what it does in a real situation and read a graph to find a pattern and propose a solution.",
+      standards: ["CS.DA.2", "CS.DA.3", "CS.IC.1.b"],
+      lookFor: "Matches each data job to what it does in a real situation.",
+      cfs: ["Data engineer: builds what collects and saves the data", "Data scientist: finds the pattern and answers the question", "Names the data cycle as the steps for answering a question with data"],
+      watchFor: "Swaps the two jobs." },
+    { id: "u4d2", rev: 2, title: "Unit 4 Day 2 — Our Class Data",
+      objective: "Students (1) read our class table as one row per student and one column per question, (2) sort data as quantitative or qualitative and explain why, including numbers that are labels, and (3) tell metadata from the data it describes.",
+      standards: ["CS.DA.1", "CS.DA.2", "CS.IC.1.b", "CS.AT.4"],
+      lookFor: "Sorts data with the test Can you find the average?, including numbers that are only labels, and tells metadata from the data.",
+      cfs: ["Quantitative or qualitative: uses the average test (Parts 2 and 3)", "Numbers that are labels, like class period and bus number, are qualitative (Part 2, Part 3 #5)", "Metadata: names the time, place or who as metadata and the answer or photo as the data (Parts 1 and 4)"],
+      watchFor: "Calls every number quantitative (bus number, class period). Calls the photo metadata. Thinks metadata is something you type in." },
+    { id: "u4d3", rev: 2, title: "Unit 4 Day 3 — Data in the Real World",
+      objective: "Students use ratings and reviews to answer a question as the owner, sort real data as quantitative or qualitative, tell metadata from data, and explain what a Privacy Policy says an app collects, uses, and shares.",
+      standards: ["CS.DA.2", "CS.IC.1.b", "CS.AT.4", "CS.NI.5"],
+      lookFor: "Sorts real data as quantitative or qualitative, tells metadata from data, and says what a Privacy Policy covers.",
+      cfs: ["Quantitative or qualitative on real data, with the reason (Part 1)", "Data or metadata: names what the app saved on its own (Uber, Part 2)", "Privacy Policy: says what the app collects, uses, or shares (Part 2)"],
+      watchFor: "Thinks the robber put the metadata into his ride app on purpose. Thinks a Privacy Policy is about passwords." },
+    { id: "u4d4", rev: 2, title: "Unit 4 Day 4 — Statistical Questions",
+      objective: "Students decide whether a question is statistical using variability, rewrite questions that are not statistical, and write their own statistical question.",
+      standards: ["CS.DA.2", "CS.IC.1.b", "CS.AT.4"],
+      lookFor: "Decides whether a question is statistical and explains it with variability.",
+      cfs: ["Statistical: the answer varies, so it needs a set of data", "Rewrites a not-statistical question so the answers vary", "Writes an own statistical question and says why it qualifies"],
+      watchFor: "Calls a question statistical because the answer is a number (How many hairs are on your head?)." },
+    { id: "u4flex", rev: 1, title: "CodeHS 4.2 — Information Literacy",
+      objective: "Students search effectively and judge whether a source can be trusted.",
+      standards: ["CS.IC.1"],
+      lookFor: "Judges whether a source can be trusted and gives a reason.",
+      cfs: ["Names who made the source", "Gives one reason the source can or cannot be trusted", "Connects it to Integrity"],
+      watchFor: "Trusts a source because it looks professional." },
+  ];
+  const ACMO_LESSONS = [];
+  function rebuildAcmoLessons() {
+    const list = ACMO_BASE.map((l) => Object.assign({ custom: false }, l));
+    const custom = (STORE && STORE.acmo && STORE.acmo.customLessons) || [];
+    custom.forEach((c) => {
+      const item = Object.assign({ rev: 1, custom: true, standards: [], cfs: [], watchFor: "", objective: "" }, c);
+      const at = list.findIndex((l) => l.id === c.after);
+      if (at === -1) list.push(item); else {
+        let k = at + 1;
+        while (k < list.length && list[k].custom && list[k].after === c.after) k++;
+        list.splice(k, 0, item);
+      }
+    });
+    ACMO_LESSONS.length = 0;
+    list.forEach((l) => ACMO_LESSONS.push(l));
+  }
+  const ACMO_MARKS = [
+    { id: "got", short: "√", label: "Got it" },
+    { id: "mis", short: "M", label: "Misconception" },
+    { id: "ns", short: "NS", label: "Not started" },
+    { id: "conf", short: "C", label: "Conferenced" },
+  ];
+  const ACMO_LAPS = 2;
+  // What the student was doing when you came by (ICAP: Chi and Wylie, 2014). Kept apart from the
+  // Got it / M / NS / C mark, which is how they did. One choice per lap.
+  const ACMO_ACTS = [
+    { id: "p_watch", mode: "P", label: "Watching or listening" },
+    { id: "p_copy", mode: "P", label: "Copying an example" },
+    { id: "p_partner", mode: "P", label: "Letting a partner do the work" },
+    { id: "a_work", mode: "A", label: "Working through the task" },
+    { id: "a_select", mode: "A", label: "Selecting or highlighting" },
+    { id: "c_explain", mode: "C", label: "Writing own explanation or example" },
+    { id: "c_revise", mode: "C", label: "Revising after feedback" },
+    { id: "i_explain", mode: "I", label: "Explaining to a partner" },
+    { id: "i_build", mode: "I", label: "Building a solution together" },
+  ];
+  const ICAP_MODES = { P: "Passive", A: "Active", C: "Constructive", I: "Interactive" };
+  function acmoActs(r) {
+    if (!r.acts) r.acts = [];
+    for (let k = 0; k < ACMO_LAPS; k++) if (!r.acts[k]) r.acts[k] = {};
+    return r.acts;
+  }
+  function acmoAct(classId, date, lap, name) {
+    const r = acmoRecord(classId, date, false);
+    return (r && r.acts && r.acts[lap] && r.acts[lap][name]) || "";
+  }
+  function acmoSetAct(classId, date, lap, name, value) {
+    const r = acmoRecord(classId, date, true);
+    const acts = acmoActs(r);
+    if (value) acts[lap][name] = value; else delete acts[lap][name];
+    saveStore();
+  }
+  function actInfo(id) { return ACMO_ACTS.find((a) => a.id === id) || null; }
+
+  function ensureAcmo(store) {
+    if (!store.acmo) store.acmo = {};
+    const a = store.acmo;
+    if (!a.position) a.position = {};      // classId -> index into ACMO_LESSONS
+    if (!a.records) a.records = {};        // classId -> date -> { lessonId, laps: [ {name: markId}, ... ] }
+    if (!a.lessonEdits) a.lessonEdits = {}; // lessonId -> { lookFor, cfs }
+    if (!a.autoWatched) a.autoWatched = {}; // classId -> name -> number of dates already counted
+    if (!a.customLessons) a.customLessons = []; // lessons added in the tracker as they are written
+    if (store === STORE) rebuildAcmoLessons();
+    return a;
+  }
+
+  ensureAcmo(STORE);
+  if (applyRosterFixes(STORE) | applyRosterFixes1021(STORE)) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE)); } catch (e) { console.error("Save failed", e); }
+  }
+
+  // ---------- Demo sample data (fictional students) ----------
+  // Fills an empty copy with three days of AcMo, attendance and notes so the reports have something to show.
+  // Same data for every viewer (fixed random seed). Runs only when nothing has been recorded yet.
+  function seedDemoData(store) {
+    const a = store.acmo;
+    if ((store.logs && store.logs.length) || Object.keys(a.records || {}).length) return false;
+    // Same Day 2 sample as the Reasoning Gate's Load sample (Period 1, 27 fictional students).
+    const DATE = "2026-11-05";
+    a.records["a_p1"] = { [DATE]: {"lessonId": "u4d2", "laps": [{"Maya R.": "conf", "Jayden K.": "conf", "Elena M.": "got", "Devon T.": "mis", "Sofia L.": "got", "Marcus W.": "got", "Chloe B.": "ns", "Lucas H.": "ns", "Aaliyah P.": "conf", "Liam C.": "mis", "Zoe K.": "got", "Noah G.": "ns", "Amara J.": "conf", "Ethan S.": "conf", "Isabella N.": "ns", "Jackson V.": "got", "Ava D.": "mis", "Mateo F.": "mis", "Mia T.": "mis"}, {"Maya R.": "got", "Elena M.": "got", "Devon T.": "mis", "Sofia L.": "got", "Marcus W.": "got", "Chloe B.": "ns", "Lucas H.": "mis", "Aaliyah P.": "got", "Liam C.": "mis", "Zoe K.": "got", "Noah G.": "mis", "Amara J.": "got", "Ethan S.": "got", "Isabella N.": "ns", "Jackson V.": "got", "Ava D.": "mis", "Benjamin W.": "mis", "Harper L.": "got", "Gabriel S.": "got", "Charlotte M.": "got", "Daniel P.": "mis"}], "acts": [{"Maya R.": "a_work", "Jayden K.": "a_work", "Elena M.": "a_work", "Devon T.": "a_work", "Sofia L.": "c_explain", "Marcus W.": "a_work", "Chloe B.": "p_watch", "Lucas H.": "p_partner", "Aaliyah P.": "a_work", "Liam C.": "a_work", "Zoe K.": "a_work", "Noah G.": "p_partner", "Amara J.": "a_work", "Ethan S.": "a_work", "Isabella N.": "p_watch", "Jackson V.": "a_work", "Ava D.": "a_work", "Mateo F.": "a_work", "Mia T.": "p_copy"}, {"Maya R.": "c_revise", "Elena M.": "a_work", "Devon T.": "a_work", "Sofia L.": "c_explain", "Marcus W.": "c_explain", "Chloe B.": "p_watch", "Lucas H.": "a_work", "Aaliyah P.": "a_work", "Liam C.": "a_work", "Zoe K.": "a_work", "Noah G.": "p_partner", "Amara J.": "c_explain", "Ethan S.": "a_work", "Isabella N.": "p_watch", "Jackson V.": "a_work", "Ava D.": "a_work", "Benjamin W.": "a_work", "Harper L.": "a_work", "Gabriel S.": "a_work", "Charlotte M.": "c_revise", "Daniel P.": "a_work"}], "passes": {"Maya R.": ["got"], "Elena M.": ["got", "got"], "Devon T.": ["mis", "mis"], "Sofia L.": ["got", "got"], "Marcus W.": ["got", "got"], "Lucas H.": ["mis"], "Aaliyah P.": ["got"], "Liam C.": ["mis", "mis"], "Zoe K.": ["got", "got"], "Noah G.": ["mis"], "Amara J.": ["got"], "Ethan S.": ["got"], "Jackson V.": ["got", "got"], "Ava D.": ["mis", "mis"], "Mateo F.": ["mis"], "Benjamin W.": ["mis"], "Harper L.": ["got"], "Mia T.": ["mis"], "Gabriel S.": ["got"], "Charlotte M.": ["got"], "Daniel P.": ["mis"]}} };
+    store.attendance["a_p1"] = { [DATE]: {"Kayla H.": true} };
+    store.attendanceTaken["a_p1"] = { [DATE]: true };
+    store.logs = [{"id": "gs_note0", "classId": "a_p1", "studentName": "Chloe B.", "date": "2026-11-05", "tag": "behavior", "note": "Her head was down for the first 10 minutes of independent work; I checked in with her and she opened the doc.", "createdAt": 1793900000000}, {"id": "gs_note1", "classId": "a_p1", "studentName": "Noah G.", "date": "2026-11-05", "tag": "behavior", "note": "He got out of his seat twice during the worksheet; I asked him to sit back down and keep working.", "createdAt": 1793900000001}, {"id": "gs_note2", "classId": "a_p1", "studentName": "Isabella N.", "date": "2026-11-05", "tag": "academic", "note": "She said she did not understand the directions; I showed her the first question and walked through step one with her, and she had still not started at Lap 2.", "createdAt": 1793900000002}, {"id": "gs_note3", "classId": "a_p1", "studentName": "Lucas H.", "date": "2026-11-05", "tag": "behavior", "note": "He was talking with Noah G. at Lap 1; I moved his seat, and he started writing.", "createdAt": 1793900000003}, {"id": "gs_note4", "classId": "a_p1", "studentName": "Devon T.", "date": "2026-11-05", "tag": "academic", "note": "He asked me how the Average Test works again during Part 3.", "createdAt": 1793900000004}, {"id": "gs_note5", "classId": "a_p1", "studentName": "Mia T.", "date": "2026-11-05", "tag": "academic", "note": "She mixed up quantitative and qualitative on Part 2, the same as on her Do Now.", "createdAt": 1793900000005}, {"id": "gs_acmo0", "classId": "a_p1", "studentName": "Maya R.", "date": "2026-11-05", "tag": "acmo", "note": "Day 2 — Our Class Data: I asked her whether averaging Student ID numbers makes sense.", "createdAt": 1793900000100}, {"id": "gs_acmo1", "classId": "a_p1", "studentName": "Aaliyah P.", "date": "2026-11-05", "tag": "acmo", "note": "Day 2 — Our Class Data: I showed her the worked example on Part 2 and asked her to test Class Period with the Average Test.", "createdAt": 1793900000101}, {"id": "gs_acmo2", "classId": "a_p1", "studentName": "Devon T.", "date": "2026-11-05", "tag": "acmo", "note": "Day 2 — Our Class Data: I asked him what the average of two class periods would mean.", "createdAt": 1793900000102}, {"id": "gs_acmo3", "classId": "a_p1", "studentName": "Lucas H.", "date": "2026-11-05", "tag": "acmo", "note": "Day 2 — Our Class Data: I moved him to an open seat and pointed to Part 2 so he could start.", "createdAt": 1793900000103}, {"id": "gs_acmo4", "classId": "a_p1", "studentName": "Ava D.", "date": "2026-11-05", "tag": "acmo", "note": "Day 2 — Our Class Data: I asked her what the picture of Maya shows versus what the phone saves automatically.", "createdAt": 1793900000104}, {"id": "gs_acmo5", "classId": "a_p1", "studentName": "Liam C.", "date": "2026-11-05", "tag": "acmo", "note": "Day 2 — Our Class Data: I asked him to test Bus Number with the Average Test during Lap 1.", "createdAt": 1793900000105}, {"id": "gs_acmo6", "classId": "a_p1", "studentName": "Isabella N.", "date": "2026-11-05", "tag": "acmo", "note": "Day 2 — Our Class Data: I pointed to the Do Now directions and asked her to try the first box.", "createdAt": 1793900000106}, {"id": "gs_acmo7", "classId": "a_p1", "studentName": "Charlotte M.", "date": "2026-11-05", "tag": "acmo", "note": "Day 2 — Our Class Data: I checked her Part 2 answers at Lap 2, and she used the Average Test on every item.", "createdAt": 1793900000107}];
+    store.watchlist = store.watchlist || {};
+    store.watchlist["a_p1"] = { "Devon T.": "On the Reasoning Gate sample watch list", "Isabella N.": "On the Reasoning Gate sample watch list", "Mia T.": "On the Reasoning Gate sample watch list" };
+    a.position["a_p1"] = ACMO_LESSONS.findIndex((l) => l.id === "u4d2");
+    return true;
+  }
+  if (seedDemoData(STORE)) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE)); } catch (e) { /* this browser does not keep a copy */ }
+  }
+
+  function acmoLesson(i) {
+    const base = ACMO_LESSONS[i];
+    if (!base) return null;
+    let ed = STORE.acmo.lessonEdits[base.id] || {};
+    if ((ed.rev || 1) !== (base.rev || 1)) ed = {}; // edits made to an older version of this lesson
+    return { id: base.id, title: base.title, custom: !!base.custom,
+      objective: ed.objective || base.objective || "",
+      standards: ed.standards || base.standards || [],
+      lookFor: ed.lookFor || base.lookFor, cfs: ed.cfs || base.cfs, watchFor: ed.watchFor || base.watchFor || "" };
+  }
+  function acmoLessonById(id) {
+    const i = ACMO_LESSONS.findIndex((l) => l.id === id);
+    return i === -1 ? null : acmoLesson(i);
+  }
+  function acmoPosition(classId) {
+    const p = STORE.acmo.position[classId];
+    return typeof p === "number" ? Math.min(Math.max(p, 0), ACMO_LESSONS.length - 1) : 1; // starts on Day 2
+  }
+  // The record for this class on this date. Created on first mark, tied to the class's current lesson.
+  function acmoRecord(classId, date, create) {
+    const recs = STORE.acmo.records;
+    if (!recs[classId]) { if (!create) return null; recs[classId] = {}; }
+    let r = recs[classId][date];
+    if (!r && create) {
+      r = { lessonId: ACMO_LESSONS[acmoPosition(classId)].id, laps: [] };
+      for (let k = 0; k < ACMO_LAPS; k++) r.laps.push({});
+      recs[classId][date] = r;
+    }
+    return r || null;
+  }
+  function acmoLessonForView(classId, date) {
+    const r = acmoRecord(classId, date, false);
+    return r ? acmoLessonById(r.lessonId) : acmoLesson(acmoPosition(classId));
+  }
+  function acmoMark(classId, date, lap, name) {
+    const r = acmoRecord(classId, date, false);
+    return (r && r.laps[lap] && r.laps[lap][name]) || "";
+  }
+  function acmoSetMark(classId, date, lap, name, value) {
+    const r = acmoRecord(classId, date, true);
+    if (value) r.laps[lap][name] = value; else delete r.laps[lap][name];
+    acmoAutoWatch(classId, name);
+    saveStore();
+  }
+  // Seat check / X. Every tap is counted: check = showed mastery, X = misconception.
+  // The taps also fill AcMo: the first tap of the day is Lap 1, the latest tap is Lap 2.
+  // Taps are taken back one at a time with "Remove one" in the student's box.
+  function passList(classId, date, name) {
+    const r = acmoRecord(classId, date, false);
+    return (r && r.passes && r.passes[name]) || [];
+  }
+  function passCounts(classId, date, name) {
+    const l = passList(classId, date, name);
+    return { got: l.filter((m) => m === "got").length, mis: l.filter((m) => m === "mis").length };
+  }
+  function passSyncLaps(r, name) {
+    const seq = (r.passes && r.passes[name]) || [];
+    const clearIfTap = (k) => { if (r.laps[k][name] === "got" || r.laps[k][name] === "mis") delete r.laps[k][name]; };
+    if (seq.length === 0) { for (let k = 0; k < ACMO_LAPS; k++) clearIfTap(k); return; }
+    r.laps[0][name] = seq[0];
+    if (seq.length > 1) r.laps[ACMO_LAPS - 1][name] = seq[seq.length - 1]; else clearIfTap(ACMO_LAPS - 1);
+  }
+  function passAfterChange(name) {
+    acmoAutoWatch(currentClassId, name);
+    saveStore();
+    renderGrid();
+    renderRecap();
+    renderFlagTracker();
+    if (detailTarget === name) renderDetailZone();
+  }
+  function passTap(name, mark) {
+    const r = acmoRecord(currentClassId, sessionDate, true);
+    if (!r.passes) r.passes = {};
+    if (!r.passes[name]) r.passes[name] = [];
+    r.passes[name].push(mark);
+    passSyncLaps(r, name);
+    passAfterChange(name);
+  }
+  function passRemoveOne(name, mark) {
+    const r = acmoRecord(currentClassId, sessionDate, false);
+    const seq = r && r.passes && r.passes[name];
+    if (!seq) return;
+    const i = seq.lastIndexOf(mark);
+    if (i === -1) return;
+    seq.splice(i, 1);
+    if (seq.length === 0) delete r.passes[name];
+    passSyncLaps(r, name);
+    passAfterChange(name);
+    toast("Removed one " + (mark === "got" ? "check" : "X") + " for " + name);
+  }
+  function acmoDetailHtml(name) {
+    const lesson = acmoLessonForView(currentClassId, sessionDate);
+    const absent = isAbsent(currentClassId, sessionDate, name);
+    let html = `<div class="accom-section acmo-detail"><div class="accom-label">AcMo ${escapeHtml(formatDate(sessionDate))}: ${escapeHtml(lesson ? lesson.title.replace(/^Unit 4 /, "") : "")}</div>`;
+    if (lesson) html += `<div style="font-size:13px;margin-bottom:6px;">Look For: ${escapeHtml(lesson.lookFor)}</div>`;
+    if (absent) return html + `<div class="grade-hidden-note">Absent today.</div></div>`;
+    const pc = passCounts(currentClassId, sessionDate, name);
+    html += `<div class="pass-row">
+        <span class="pass-count got">✓ Mastery today: <strong>${pc.got}</strong></span>
+        <button type="button" class="pass-undo" data-pass-undo="got" ${pc.got ? "" : "disabled"}>Remove one ✓</button>
+        <span class="pass-count mis">✗ Misconception today: <strong>${pc.mis}</strong></span>
+        <button type="button" class="pass-undo" data-pass-undo="mis" ${pc.mis ? "" : "disabled"}>Remove one ✗</button>
+      </div>
+      <div class="pass-note-row">
+        <textarea id="acmoQuickNote" placeholder="AcMo note for ${escapeHtml(name)} (what you saw, the misconception, the feedback you gave)"></textarea>
+        <button type="button" class="primary" id="acmoQuickNoteBtn">Save note</button>
+      </div>`;
+    html += `<div class="acmo-selects">`;
+    for (let k = 0; k < ACMO_LAPS; k++) {
+      const cur = acmoMark(currentClassId, sessionDate, k, name);
+      const curInfo = ACMO_MARKS.find((m) => m.id === cur);
+      const btn = (id, label) => `<button type="button" class="acmo-mk-btn ${id}${cur === id ? " on" : ""}" data-acmo-set="${k}|${id}">${cur === id ? "✓ " : ""}${label}</button>`;
+      const curAct = acmoAct(currentClassId, sessionDate, k, name);
+      html += `<div style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#555;">Lap ${k + 1}: ${curInfo ? escapeHtml(curInfo.label) : "not checked"}
+        <span style="display:flex;gap:6px;">${btn("ns", "Not started")}${btn("conf", "Conferenced")}</span>
+        <label>What they were doing<select data-acmo-act="${k}">
+        <option value="" ${curAct ? "" : "selected"}>Not noted</option>
+        ${Object.keys(ICAP_MODES).map((md) => `<optgroup label="${ICAP_MODES[md]}">${ACMO_ACTS.filter((a) => a.mode === md).map((a) => `<option value="${a.id}" ${curAct === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`).join("")}</optgroup>`).join("")}
+        </select></label></div>`;
+    }
+    return html + `</div></div>`;
+  }
+  function acmoCycleMark(classId, date, lap, name) {
+    const r = acmoRecord(classId, date, true);
+    const cur = r.laps[lap][name] || "";
+    const order = ["", "got", "mis", "ns", "conf"];
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    if (next) r.laps[lap][name] = next; else delete r.laps[lap][name];
+    acmoAutoWatch(classId, name);
+    saveStore();
+  }
+  // A student's result for a day is their last marked lap.
+  function acmoFinalMark(rec, name) {
+    for (let k = rec.laps.length - 1; k >= 0; k--) if (rec.laps[k][name]) return rec.laps[k][name];
+    return "";
+  }
+  function acmoNotYetDates(classId, name) {
+    const recs = STORE.acmo.records[classId] || {};
+    return Object.keys(recs).sort().filter((d) => {
+      if (isAbsent(classId, d, name)) return false;
+      const m = acmoFinalMark(recs[d], name);
+      return m === "mis" || m === "ns";
+    });
+  }
+  // Two or more days ending on Misconception or Not started puts the student on the watch list.
+  // If you take them off, they only come back when a new day is added to their count.
+  function acmoAutoWatch(classId, name) {
+    const dates = acmoNotYetDates(classId, name);
+    if (!STORE.acmo.autoWatched[classId]) STORE.acmo.autoWatched[classId] = {};
+    const counted = STORE.acmo.autoWatched[classId][name] || 0;
+    if (dates.length >= 2 && dates.length > counted) {
+      const wl = getWatchlist(classId);
+      const reason = "AcMo: not yet on " + dates.map(formatDate).join(", ");
+      if (!wl.hasOwnProperty(name) || !wl[name] || wl[name].indexOf("AcMo:") === 0) wl[name] = reason;
+      STORE.acmo.autoWatched[classId][name] = dates.length;
+    } else if (dates.length < counted) {
+      STORE.acmo.autoWatched[classId][name] = dates.length;
+    }
+  }
+  function acmoCounts(classId, date, lap) {
+    const names = (getArrangement(classId) || []).filter(Boolean);
+    const present = names.filter((n) => !isAbsent(classId, date, n));
+    const c = { got: 0, mis: 0, ns: 0, conf: 0, unmarked: 0, present: present.length, absent: names.length - present.length };
+    // A student checked on an earlier lap keeps that mark until you mark them again,
+    // so Lap 2 shows where the whole class stands after your feedback.
+    present.forEach((n) => {
+      let m = "";
+      for (let k = lap; k >= 0 && !m; k--) m = acmoMark(classId, date, k, n);
+      if (m) c[m]++; else c.unmarked++;
+    });
+    return c;
+  }
+  function acmoLapUsed(classId, date, lap) {
+    const r = acmoRecord(classId, date, false);
+    return !!(r && r.laps[lap] && Object.keys(r.laps[lap]).length > 0);
+  }
+  function acmoPct(c) { return c.present ? Math.round((c.got / c.present) * 100) : 0; }
+
+  function saveStore() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE));
+    } catch (e) { console.error("Save failed", e); }
+    showSaved();
+    scheduleCloudWrite();
+  }
+
+  // ---------- Claude page: your account keeps the data, so the iPad and computer match ----------
+  // When this file runs as a Claude page, everything is saved to your Claude account (only you can
+  // read it). Opened as a plain file, it saves in that browser only, as before.
+  let CLOUD = null;        // db namespace when running as a Claude page
+  let DL = null;           // downloads namespace when running as a Claude page
+  let cloudReady = false;
+  let lastWritten = {};
+  let writeTimer = null;
+  let writing = false;
+  let dirty = false;
+  const PER_CLASS_KEYS = ["attendance", "attendanceTaken", "reminderDismissed", "flags"];
+
+  function splitStore(st) {
+    const docs = {};
+    const main = {};
+    Object.keys(st).forEach((k) => {
+      if (k === "syncUrl") return;
+      if (PER_CLASS_KEYS.includes(k)) {
+        Object.keys(st[k] || {}).forEach((c) => { docs[k + "__" + c] = { v: st[k][c] }; });
+      } else if (k === "logs") {
+        docs.logs = { v: st.logs || [] };
+      } else if (k === "acmo") {
+        const a = Object.assign({}, st.acmo || {});
+        const recs = a.records || {};
+        delete a.records;
+        main.acmo = a;
+        Object.keys(recs).forEach((c) => { docs["acmo__" + c] = { v: recs[c] }; });
+      } else {
+        main[k] = st[k];
+      }
+    });
+    docs.main = main;
+    return docs;
+  }
+  function assembleStore(docs) {
+    const st = Object.assign({}, docs.main || {});
+    st.logs = (docs.logs && docs.logs.v) || [];
+    PER_CLASS_KEYS.forEach((k) => { st[k] = {}; });
+    st.acmo = Object.assign({}, st.acmo || {});
+    st.acmo.records = {};
+    Object.keys(docs).forEach((id) => {
+      const m = /^(\w+)__(.+)$/.exec(id);
+      if (!m) return;
+      const val = docs[id].v || {};
+      if (m[1] === "acmo") st.acmo.records[m[2]] = val;
+      else if (PER_CLASS_KEYS.includes(m[1])) st[m[1]][m[2]] = val;
+    });
+    if (!st.layouts) st.layouts = {};
+    if (!st.watchlist) st.watchlist = {};
+    if (!st.accommodations) st.accommodations = {};
+    if (!st.grades) st.grades = { Q1: {}, Q2: {}, Q3: {}, Q4: {} };
+    if (!st.currentQuarter) st.currentQuarter = "Q1";
+    st.syncUrl = STORE.syncUrl || "";
+    return st;
+  }
+  function setCloudStatus(text, isErr) {
+    const el = document.getElementById("cloudStatus");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "cloud-status" + (isErr ? " err" : "");
+  }
+  function scheduleCloudWrite() {
+    if (!CLOUD || !cloudReady) return;
+    dirty = true;
+    setCloudStatus("Saving...");
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(flushCloud, 900);
+  }
+  async function flushCloud() {
+    if (!CLOUD || !cloudReady) return;
+    clearTimeout(writeTimer);
+    if (writing) { writeTimer = setTimeout(flushCloud, 400); return; }
+    writing = true;
+    dirty = false;
+    try {
+      const docs = splitStore(STORE);
+      // A class that no longer has entries still gets its old copy emptied.
+      Object.keys(lastWritten).forEach((id) => { if (!docs[id]) docs[id] = { v: {} }; });
+      for (const id of Object.keys(docs)) {
+        const json = JSON.stringify(docs[id]);
+        if (lastWritten[id] === json) continue;
+        await CLOUD.doc("tracker/" + id).set(JSON.parse(json));
+        lastWritten[id] = json;
+      }
+      setCloudStatus(dirty ? "Saving..." : "Saved to your Claude account \u2713");
+    } catch (e) {
+      console.error("Cloud save failed", e);
+      dirty = true;
+      const code = e && e.code;
+      if (code === "quota_exceeded") setCloudStatus("Not saved: your saved data is full. Download a backup and tell Claude.", true);
+      else setCloudStatus("Not saved yet. It will try again on your next change.", true);
+    } finally {
+      writing = false;
+    }
+  }
+  async function loadFromAccount() {
+    const snap = await CLOUD.collection("tracker").get();
+    if (snap.empty) return null;
+    const docs = {};
+    snap.docs.forEach((d) => { docs[d.id] = d.data(); });
+    return docs;
+  }
+  function useAccountData(docs) {
+    lastWritten = {};
+    Object.keys(docs).forEach((id) => { lastWritten[id] = JSON.stringify(docs[id]); });
+    STORE = assembleStore(docs);
+    migrateToRows(STORE);
+    applySeatPlans(STORE);
+    applyRosterFixes(STORE);
+          applyRosterFixes1021(STORE);
+    ensureAcmo(STORE);
+    if (Object.keys(STORE.accommodations).length === 0) STORE.accommodations = JSON.parse(JSON.stringify(SEED_ACCOMMODATIONS));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STORE)); } catch (e) { /* this browser does not keep a copy */ }
+    currentArrangement = getArrangement(currentClassId);
+    acmoLap = acmoFirstOpenLap();
+  }
+  async function initCloud() {
+    if (!window.claude || typeof window.claude.use !== "function") return;
+    let db = null;
+    try { db = await window.claude.use("db"); } catch (e) { db = null; }
+    try { DL = await window.claude.use("downloads"); } catch (e) { DL = null; }
+    if (!db) { render(); return; }
+    CLOUD = db;
+    render();
+    setCloudStatus("Loading your data...");
+    try {
+      const docs = await loadFromAccount();
+      cloudReady = true;
+      if (docs) {
+        useAccountData(docs);
+        render();
+        scheduleCloudWrite(); // saves any fixes applied while loading
+        flushCloud();
+      } else {
+        await flushCloud(); // first time: save what this page has
+      }
+      setCloudStatus("Saved to your Claude account \u2713");
+    } catch (e) {
+      console.error("Cloud load failed", e);
+      setCloudStatus("Could not load your saved data. Reload the page to try again.", true);
+    }
+    // Coming back to this tab (say, after working on the iPad) picks up the newest data.
+    document.addEventListener("visibilitychange", async () => {
+      if (!cloudReady) return;
+      if (document.visibilityState === "hidden") { if (dirty) flushCloud(); return; }
+      if (dirty || writing) return;
+      try {
+        const docs = await loadFromAccount();
+        if (!docs || dirty || writing) return;
+        const changed = Object.keys(docs).some((id) => lastWritten[id] !== JSON.stringify(docs[id]));
+        if (changed) { useAccountData(docs); render(); setCloudStatus("Updated with your latest changes \u2713"); }
+      } catch (e) { /* keep what is on screen */ }
+    });
+  }
+
+  // Messages and confirmations shown on the page itself (pop-ups do not work on a Claude page).
+  function toast(msg) {
+    const old = document.querySelector(".tt-toast");
+    if (old) old.remove();
+    const t = document.createElement("div");
+    t.className = "tt-toast";
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+  }
+  function askConfirm(msg, goLabel) {
+    return new Promise((resolve) => {
+      const back = document.createElement("div");
+      back.className = "tt-modal-back";
+      const box = document.createElement("div");
+      box.className = "tt-modal";
+      const p = document.createElement("div");
+      p.textContent = msg;
+      const row = document.createElement("div");
+      row.className = "row";
+      const no = document.createElement("button"); no.textContent = "Cancel";
+      const yes = document.createElement("button"); yes.className = "go"; yes.textContent = goLabel || "Replace";
+      row.append(no, yes); box.append(p, row); back.append(box);
+      document.body.appendChild(back);
+      const done = (v) => { back.remove(); resolve(v); };
+      no.addEventListener("click", () => done(false));
+      yes.addEventListener("click", () => done(true));
+      yes.focus();
+    });
+  }
+  // Saves a file: through Claude's save prompt on a Claude page, a normal download otherwise.
+  async function saveFile(filename, data) {
+    if (DL) {
+      try { await DL.save({ filename, data }); return true; }
+      catch (e) {
+        if (e && e.code === "declined") return false;
+        toast("Could not save " + filename + ". Try again in a moment.");
+        return false;
+      }
+    }
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  }
+  function saveWorkbook(wb, filename) {
+    const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    return saveFile(filename, new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  }
+
+  function showSaved() {
+    const el = document.getElementById("saveIndicator");
+    if (!el) return;
+    el.classList.add("show");
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => el.classList.remove("show"), 1000);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  function dedupeNames(names) {
+    const seen = {};
+    return names.map((name) => {
+      seen[name] = (seen[name] || 0) + 1;
+      return seen[name] === 1 ? name : name + " (" + seen[name] + ")";
+    });
+  }
+
+  function uniqueNameFor(name, arrangement) {
+    const existing = new Set(arrangement.filter(Boolean));
+    if (!existing.has(name)) return name;
+    let n = 2;
+    while (existing.has(name + " (" + n + ")")) n++;
+    return name + " (" + n + ")";
+  }
+
+  function defaultArrangement(classId) {
+    const roster = ROSTERS[classId];
+    const uniqueNames = dedupeNames(roster.seats);
+    const arr = new Array(34).fill(null);
+    uniqueNames.forEach((name, i) => { if (i < 34) arr[i] = name; });
+    return arr;
+  }
+
+  function getArrangement(classId) {
+    if (!STORE.layouts[classId]) STORE.layouts[classId] = defaultArrangement(classId);
+    const lay = STORE.layouts[classId];
+    for (let i = 0; i < 34; i++) if (lay[i] === undefined) lay[i] = null;
+    return lay;
+  }
+
+  function getWatchlist(classId) {
+    if (!STORE.watchlist[classId]) STORE.watchlist[classId] = {};
+    return STORE.watchlist[classId];
+  }
+
+  function classLogs(classId) {
+    return STORE.logs.filter((l) => l.classId === classId);
+  }
+
+  function studentLogs(classId, name) {
+    return classLogs(classId).filter((l) => l.studentName === name)
+      .slice().sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.createdAt - a.createdAt));
+  }
+
+  function isAbsent(classId, date, name) {
+    return !!(STORE.attendance[classId] && STORE.attendance[classId][date] && STORE.attendance[classId][date][name]);
+  }
+
+  function toggleAbsent(classId, date, name) {
+    if (!STORE.attendance[classId]) STORE.attendance[classId] = {};
+    if (!STORE.attendance[classId][date]) STORE.attendance[classId][date] = {};
+    const rec = STORE.attendance[classId][date];
+    if (rec[name]) delete rec[name];
+    else rec[name] = true;
+    if (Object.keys(rec).length === 0) delete STORE.attendance[classId][date];
+    saveStore();
+  }
+
+  function absentDatesForStudent(classId, name) {
+    const att = STORE.attendance[classId] || {};
+    return Object.keys(att).filter((date) => att[date] && att[date][name]).sort();
+  }
+
+  function absentNamesForDate(classId, date) {
+    const att = (STORE.attendance[classId] || {})[date];
+    return att ? Object.keys(att).filter((n) => att[n]) : [];
+  }
+
+  function markAttendanceTaken(classId, date) {
+    if (!STORE.attendanceTaken[classId]) STORE.attendanceTaken[classId] = {};
+    STORE.attendanceTaken[classId][date] = true;
+    saveStore();
+  }
+
+  function lastMeetingDate(classId, excludeDate) {
+    const taken = Object.keys(STORE.attendanceTaken[classId] || {}).filter((d) => d !== excludeDate).sort().reverse();
+    return taken[0] || null;
+  }
+
+  function isReminderDismissed(classId, date, name) {
+    return !!(STORE.reminderDismissed[classId] && STORE.reminderDismissed[classId][date] && STORE.reminderDismissed[classId][date][name]);
+  }
+
+  function dismissReminder(classId, date, name) {
+    if (!STORE.reminderDismissed[classId]) STORE.reminderDismissed[classId] = {};
+    if (!STORE.reminderDismissed[classId][date]) STORE.reminderDismissed[classId][date] = {};
+    STORE.reminderDismissed[classId][date][name] = true;
+    saveStore();
+  }
+
+  function getFlagCounts(classId, date, name) {
+    const rec = STORE.flags[classId] && STORE.flags[classId][date] && STORE.flags[classId][date][name];
+    return { pos: (rec && rec.pos) || 0, neg: (rec && rec.neg) || 0 };
+  }
+
+  function incrementFlag(classId, date, name, type) {
+    if (!STORE.flags[classId]) STORE.flags[classId] = {};
+    if (!STORE.flags[classId][date]) STORE.flags[classId][date] = {};
+    if (!STORE.flags[classId][date][name]) STORE.flags[classId][date][name] = { pos: 0, neg: 0 };
+    STORE.flags[classId][date][name][type] += 1;
+    saveStore();
+  }
+
+  function flagTally(classId) {
+    const rec = STORE.flags[classId] || {};
+    const totals = {};
+    Object.keys(rec).sort().forEach((date) => {
+      Object.keys(rec[date]).forEach((name) => {
+        const counts = rec[date][name];
+        if (!counts.pos && !counts.neg) return;
+        if (!totals[name]) totals[name] = { pos: 0, neg: 0, lastDate: date };
+        totals[name].pos += counts.pos || 0;
+        totals[name].neg += counts.neg || 0;
+        totals[name].lastDate = date;
+      });
+    });
+    return totals;
+  }
+
+  function getAccommodations(classId, name) {
+    return (STORE.accommodations[classId] && STORE.accommodations[classId][name]) || [];
+  }
+
+  function toggleAccommodation(classId, name, acc) {
+    if (!STORE.accommodations[classId]) STORE.accommodations[classId] = {};
+    const list = STORE.accommodations[classId][name] || [];
+    const i = list.indexOf(acc);
+    if (i === -1) list.push(acc); else list.splice(i, 1);
+    STORE.accommodations[classId][name] = list;
+    saveStore();
+  }
+
+  // ---------- grades (kept per quarter, tied to student name so it travels with them) ----------
+
+  function currentQuarterGrades() {
+    if (!STORE.grades[STORE.currentQuarter]) STORE.grades[STORE.currentQuarter] = {};
+    return STORE.grades[STORE.currentQuarter];
+  }
+
+  function getGrade(classId, name) {
+    const q = currentQuarterGrades();
+    return (q[classId] && q[classId][name]) || "";
+  }
+
+  function setGrade(classId, name, grade) {
+    const q = currentQuarterGrades();
+    if (!q[classId]) q[classId] = {};
+    if (grade) q[classId][name] = grade; else delete q[classId][name];
+    saveStore();
+  }
+
+  function setQuarter(quarter) {
+    STORE.currentQuarter = quarter;
+    if (!STORE.grades[quarter]) STORE.grades[quarter] = {};
+    saveStore();
+  }
+
+  function gradeColorClass(grade) {
+    const m = /([ABCDF])/.exec(grade || "");
+    if (!m) return "grade-na";
+    return "grade-" + m[1].toLowerCase();
+  }
+
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = "", inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
+        } else field += c;
+      } else {
+        if (c === '"') inQuotes = true;
+        else if (c === ",") { row.push(field); field = ""; }
+        else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+        else if (c === "\r") { /* skip */ }
+        else field += c;
+      }
+    }
+    if (field.length || row.length) { row.push(field); rows.push(row); }
+    return rows.filter((r) => r.length > 1 || (r.length === 1 && r[0] !== ""));
+  }
+
+  function nameKey(fullName) {
+    const tokens = (fullName || "").trim().split(/\s+/);
+    const first = (tokens[0] || "").toLowerCase();
+    const lastInit = tokens[1] ? tokens[1][0].toLowerCase() : "";
+    return first + "|" + lastInit;
+  }
+
+  function rosterNameKey(rosterName) {
+    const base = (rosterName || "").replace(/\s*\(\d+\)\s*$/, "").trim();
+    return nameKey(base);
+  }
+
+  function buildRosterKeyMap() {
+    const map = {};
+    CLASS_ORDER.filter((id) => !id.endsWith("_sh")).forEach((classId) => {
+      getArrangement(classId).filter(Boolean).forEach((name) => {
+        const k = rosterNameKey(name);
+        if (!map[k]) map[k] = [];
+        map[k].push({ classId, name });
+      });
+    });
+    // A name-key is "ambiguous" if it lands in two or more different CS periods —
+    // that means two different real students share first name + last initial.
+    const ambiguous = new Set();
+    Object.keys(map).forEach((k) => {
+      if (new Set(map[k].map((e) => e.classId)).size > 1) ambiguous.add(k);
+    });
+    return { map, ambiguous };
+  }
+
+  function importGrades(csvText) {
+    const rows = parseCSV(csvText);
+    if (rows.length < 2) return { error: "That doesn't look like a CSV with a header row and data rows." };
+    const header = rows[0].map((h) => h.trim());
+    const studentIdx = header.findIndex((h) => /^student$/i.test(h));
+    const gradeIdx = header.findIndex((h) => /course grade/i.test(h));
+    if (studentIdx === -1 || gradeIdx === -1) {
+      return { error: "Could not find a \"Student\" column and a \"...Course Grade\" column in that paste." };
+    }
+    const { map: keyMap, ambiguous } = buildRosterKeyMap();
+    const q = currentQuarterGrades();
+    let matched = 0;
+    const unmatched = [];
+    const flagged = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const studentName = (r[studentIdx] || "").trim();
+      if (!studentName) continue;
+      const grade = (r[gradeIdx] || "").trim();
+      const key = nameKey(studentName);
+      const targets = keyMap[key];
+      if (!targets || !targets.length) {
+        unmatched.push(studentName + (grade ? " (" + grade + ")" : ""));
+        continue;
+      }
+      if (ambiguous.has(key)) {
+        const where = [...new Set(targets.map((t) => ROSTERS[t.classId].label))].join(" / ");
+        flagged.push(`${studentName}${grade ? " (" + grade + ")" : ""} — matches students in more than one section: ${where}. Enter this grade by hand in the correct student's detail panel.`);
+        continue;
+      }
+      targets.forEach((t) => {
+        if (!q[t.classId]) q[t.classId] = {};
+        if (grade) q[t.classId][t.name] = grade; else delete q[t.classId][t.name];
+      });
+      matched++;
+    }
+    saveStore();
+    return { matched, unmatched, flagged };
+  }
+
+  function toggleWatch(classId, name) {
+    const wl = getWatchlist(classId);
+    if (wl.hasOwnProperty(name)) delete wl[name];
+    else wl[name] = "";
+    saveStore();
+  }
+
+  function setWatchReason(classId, name, reason) {
+    const wl = getWatchlist(classId);
+    if (wl.hasOwnProperty(name)) { wl[name] = reason; saveStore(); }
+  }
+
+  function addLogEntry(classId, studentName, date, tag, note) {
+    if (!note.trim()) return;
+    STORE.logs.push({
+      id: "l" + Date.now() + Math.random().toString(36).slice(2, 7),
+      classId, studentName, date, tag, note: note.trim(), createdAt: Date.now(),
+    });
+    saveStore();
+  }
+
+  function deleteLogEntry(id) {
+    STORE.logs = STORE.logs.filter((l) => l.id !== id);
+    saveStore();
+  }
+
+  function formatDate(dateStr) {
+    const parts = dateStr.split("-");
+    return parts.length === 3 ? parts[1] + "/" + parts[2] : dateStr;
+  }
+
+  // ---------- rendering ----------
+
+  function render() {
+    const roster = ROSTERS[currentClassId];
+    const overflow = roster.overflow || [];
+
+    app.innerHTML = `
+      <div class="header">
+        <div class="title-block">
+          <h1>${escapeHtml(roster.label.includes("Study Hall") ? "9th\u201311th Grade Study Hall Intervention" : "Computer Science Foundations")} — Vistazo Student Tracker</h1>
+          <p class="sub">${escapeHtml(roster.label)}</p>
+          <p class="meta">Ms. Vasallo &nbsp;•&nbsp; ${escapeHtml(roster.course)} &nbsp;•&nbsp; UPenn</p>
+        </div>
+        <select id="classPicker"></select>
+      </div>
+      <div id="recapZone"></div>
+      <div class="toolbar">
+        <label style="font-size:12px;color:#666;font-weight:700;display:flex;flex-direction:column;gap:3px;">Session Date
+          <input type="date" id="sessionDateInput" value="${sessionDate}" style="font-size:13px;padding:7px 8px;border-radius:8px;border:1px solid #CBD5D3;" />
+        </label>
+        <button id="attendanceBtn">${attendanceOpen ? "Close Attendance" : "Take Attendance"}</button>
+        <button id="acmoBtn" class="${acmoMode ? "acmo-on" : ""}" title="Academic Monitoring: tap seats to mark each lap around the room">${acmoMode ? "AcMo: On" : "AcMo"}</button>
+        <button id="resetBtn">Reset to roster order</button>
+        <button id="rearrangeBtn">${rearrangeMode ? "Done Rearranging" : "Rearrange Seats"}</button>
+        <span class="add-form">
+          <input type="text" id="addNameInput" placeholder="New student's name" maxlength="30" />
+          <button id="addNameBtn">Add</button>
+        </span>
+        <button id="generalNoteBtn">+ Whole-class note</button>
+        <button id="exportBtn">Export to Excel</button>
+        <button id="backupBtn" title="Download everything (attendance, notes, seating, flags, sync link) as a backup file">Download Backup</button>
+        <button id="restoreBtn" title="Load a previously downloaded backup file into this copy">Restore Backup</button>
+        <input type="file" id="restoreFileInput" accept="application/json" style="display:none;" />
+        ${CLOUD ? `<span class="cloud-status" id="cloudStatus"></span>` : `<button id="syncBtn">Sync to Google Sheet</button>
+        <button id="saveCloudBtn" title="Save everything (seating, notes, attendance, grades, flags) to the cloud so another device can load it">☁ Save to Cloud</button>
+        <button id="loadCloudBtn" title="Replace everything in THIS copy with whatever was last saved to the cloud from any device">⬇ Load from Cloud</button>`}
+        <button id="whoNeedsBtn">🎯 Who Needs What</button>
+        <button id="privacyBtn" class="${privacyMode ? "toggled" : ""}" title="Hides accommodation markers, note counts, grades, and the reminder banner from the seating grid — for when your screen is visible to students">${privacyMode ? "🙈 Privacy Mode: On" : "👁 Privacy Mode: Off"}</button>
+        <button id="importGradesBtn">Import Grades</button>
+        <label style="font-size:12px;color:#666;font-weight:700;display:flex;align-items:center;gap:6px;">Quarter
+          <select id="quarterSelect" style="font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid #CBD5D3;">
+            ${["Q1","Q2","Q3","Q4"].map((q) => `<option value="${q}" ${STORE.currentQuarter === q ? "selected" : ""}>${q}</option>`).join("")}
+          </select>
+        </label>
+        ${CLOUD ? "" : `<button id="syncSettingsBtn" title="Change the Google Sheet sync link">⚙</button>`}
+        <span class="save-indicator" id="saveIndicator">Saved ✓</span>
+        <span class="hint">${rearrangeMode ? "Tap two seats to swap them, or drag on desktop." : "Tap a name to see notes & log — use Rearrange Seats to move students."}</span>
+      </div>
+      <div class="add-error" id="addError"></div>
+      <div id="whoNeedsZone"></div>
+      <div id="attendanceZone"></div>
+      <div id="gradesImportZone"></div>
+      <div id="acmoZone"></div>
+      <div class="front-label">Front of Room ↑</div>
+      <div class="grid rows-grid" id="groupGrid"></div>
+      ${overflow.length ? `<div class="overflow-note">Note: ${overflow.length} additional student(s) exceed the 34-seat layout: ${overflow.map(escapeHtml).join(", ")}</div>` : ""}
+      <div id="detailZone"></div>
+      <div id="flagTrackerZone"></div>
+      <div id="fullLogZone"></div>
+    `;
+
+    const picker = document.getElementById("classPicker");
+    CLASS_ORDER.forEach((id) => {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = ROSTERS[id].label;
+      if (id === currentClassId) opt.selected = true;
+      picker.appendChild(opt);
+    });
+    picker.addEventListener("change", (e) => {
+      currentClassId = e.target.value;
+      currentArrangement = getArrangement(currentClassId);
+      selectedIndex = null;
+      detailTarget = null;
+      acmoLap = acmoFirstOpenLap();
+      render();
+    });
+
+    document.getElementById("sessionDateInput").addEventListener("change", (e) => {
+      sessionDate = e.target.value || todayStr();
+      renderGrid();
+      renderAttendanceZone();
+      renderAcmoZone();
+    });
+
+    document.getElementById("attendanceBtn").addEventListener("click", () => {
+      attendanceOpen = !attendanceOpen;
+      if (attendanceOpen) markAttendanceTaken(currentClassId, sessionDate);
+      render();
+    });
+
+    document.getElementById("acmoBtn").addEventListener("click", () => {
+      acmoMode = !acmoMode;
+      if (acmoMode) { rearrangeMode = false; detailTarget = null; acmoLap = acmoFirstOpenLap(); }
+      acmoEditOpen = false;
+      render();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      currentArrangement = defaultArrangement(currentClassId);
+      STORE.layouts[currentClassId] = currentArrangement;
+      selectedIndex = null;
+      saveStore();
+      renderGrid();
+    });
+
+    document.getElementById("rearrangeBtn").addEventListener("click", () => {
+      rearrangeMode = !rearrangeMode;
+      selectedIndex = null;
+      render();
+    });
+
+    const addInput = document.getElementById("addNameInput");
+    const addBtn = document.getElementById("addNameBtn");
+    const doAdd = () => { addStudent(addInput.value); addInput.value = ""; addInput.focus(); };
+    addBtn.addEventListener("click", doAdd);
+    addInput.addEventListener("keydown", (e) => { if (e.key === "Enter") doAdd(); });
+
+    document.getElementById("generalNoteBtn").addEventListener("click", () => {
+      detailTarget = "__general__";
+      renderDetailZone();
+      document.getElementById("detailZone").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", exportToExcel);
+    document.getElementById("backupBtn").addEventListener("click", downloadBackup);
+    document.getElementById("restoreBtn").addEventListener("click", () => {
+      document.getElementById("restoreFileInput").click();
+    });
+    document.getElementById("restoreFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const incoming = JSON.parse(reader.result);
+          const confirmMsg = "This will replace everything saved in this tracker (attendance, notes, seating, flags, AcMo marks) with the backup you picked. This cannot be undone.";
+          if (!(await askConfirm(confirmMsg, "Replace with backup"))) return;
+          STORE = {
+            layouts: incoming.layouts || {},
+            watchlist: incoming.watchlist || {},
+            logs: incoming.logs || [],
+            attendance: incoming.attendance || {},
+            attendanceTaken: incoming.attendanceTaken || {},
+            reminderDismissed: incoming.reminderDismissed || {},
+            flags: incoming.flags || {},
+            accommodations: (incoming.accommodations && Object.keys(incoming.accommodations).length > 0)
+              ? incoming.accommodations
+              : STORE.accommodations, // preserves the IEP/504 seed if the backup predates it
+            grades: incoming.grades || { Q1: {}, Q2: {}, Q3: {}, Q4: {} },
+            currentQuarter: incoming.currentQuarter || "Q1",
+            syncUrl: incoming.syncUrl || "",
+            seatFormat: incoming.seatFormat || "",
+            appliedPlans: incoming.appliedPlans || {},
+            acmo: incoming.acmo || STORE.acmo || {},
+          };
+          migrateToRows(STORE);
+          applySeatPlans(STORE);
+          applyRosterFixes(STORE);
+          applyRosterFixes1021(STORE);
+          ensureAcmo(STORE);
+          saveStore();
+          currentArrangement = getArrangement(currentClassId);
+          render();
+          toast("Backup restored.");
+        } catch (err) {
+          toast("Could not read that file. Pick a backup file downloaded from this tracker.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+    (document.getElementById("syncBtn") || { addEventListener() {} }).addEventListener("click", syncToSheet);
+    (document.getElementById("saveCloudBtn") || { addEventListener() {} }).addEventListener("click", saveStateToCloud);
+    (document.getElementById("loadCloudBtn") || { addEventListener() {} }).addEventListener("click", loadStateFromCloud);
+    document.getElementById("whoNeedsBtn").addEventListener("click", () => {
+      whoNeedsOpen = !whoNeedsOpen;
+      renderWhoNeeds();
+    });
+    document.getElementById("privacyBtn").addEventListener("click", () => {
+      privacyMode = !privacyMode;
+      recapRevealed = false;
+      render();
+    });
+    document.getElementById("importGradesBtn").addEventListener("click", () => {
+      gradesImportOpen = true;
+      renderGradesImportZone();
+      document.getElementById("gradesImportZone").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    document.getElementById("quarterSelect").addEventListener("change", (e) => {
+      setQuarter(e.target.value);
+      render();
+    });
+    (document.getElementById("syncSettingsBtn") || { addEventListener() {} }).addEventListener("click", () => {
+      const current = getSyncUrl();
+      const url = window.prompt("Paste your Apps Script Web App URL:", current || "");
+      if (url !== null) setSyncUrl(url.trim());
+    });
+
+    renderRecap();
+    renderWhoNeeds();
+    renderGrid();
+    renderAttendanceZone();
+    renderGradesImportZone();
+    renderAcmoZone();
+    renderDetailZone();
+    renderFlagTracker();
+    renderFullLog();
+  }
+
+  // Every pass you marked with the seat check / X, kept by day and lesson. A day counts by its last pass.
+  function renderPassTracker(zone) {
+    const recs = STORE.acmo.records[currentClassId] || {};
+    const dates = Object.keys(recs).sort();
+    const names = (getArrangement(currentClassId) || []).filter(Boolean);
+    const rows = [];
+    names.forEach((n) => {
+      const t = { name: n, good: 0, struggle: 0, xDays: [], last: "" };
+      dates.forEach((d) => {
+        const c = passCounts(currentClassId, d, n);
+        if (!c.got && !c.mis) return;
+        t.last = d;
+        t.good += c.got;
+        t.struggle += c.mis;
+        if (c.mis) {
+          const ls = acmoLessonById(recs[d].lessonId);
+          t.xDays.push(formatDate(d) + (ls ? " " + ls.title.replace(/^Unit 4 /, "") : "") + (c.mis > 1 ? " (" + c.mis + ")" : ""));
+        }
+      });
+      if (t.good || t.struggle) rows.push(t);
+    });
+    if (rows.length === 0) { zone.innerHTML = ""; return; }
+    if (privacyMode) {
+      zone.innerHTML = `<div class="full-log-panel"><h2>Pass Tracker — This Class</h2><div class="empty-note">Hidden while privacy mode is on.</div></div>`;
+      return;
+    }
+    rows.sort((a, b) => b.struggle - a.struggle || a.name.localeCompare(b.name));
+    let html = `<div class="full-log-panel"><h2>Pass Tracker — This Class</h2>
+      <div class="empty-note" style="font-style:normal;margin-bottom:8px;">Every ✓ (showed mastery) and ✗ (misconception) you tapped, added up across all days. The first and latest tap each day also fill Lap 1 and Lap 2 on the AcMo sheet.</div>
+      <div class="entry-list">`;
+    rows.forEach((t) => {
+      html += `<div class="entry">
+          <div class="date-col" style="width:auto;min-width:110px;font-weight:700;color:#333;">${escapeHtml(t.name)}</div>
+          <div class="body-col"><span style="font-size:12px;color:#2C5B39;font-weight:700;">✓ ${t.good}</span>
+            <span style="font-size:12px;color:#B91C1C;font-weight:700;margin-left:8px;">✗ ${t.struggle}</span>
+            <span style="font-size:11px;color:#999;margin-left:8px;">last ${formatDate(t.last)}</span>
+            ${t.xDays.length ? `<div class="note-text" style="font-size:12px;color:#555;">✗ on ${escapeHtml(t.xDays.join("; "))}</div>` : ""}
+          </div></div>`;
+    });
+    zone.innerHTML = html + `</div></div>`;
+  }
+
+  function renderFlagTracker() {
+    const zone = document.getElementById("flagTrackerZone");
+    if (!zone) return;
+    if (!currentClassId.endsWith("_sh")) { renderPassTracker(zone); return; }
+    const tally = flagTally(currentClassId);
+    const names = Object.keys(tally).sort((a, b) => tally[b].neg - tally[a].neg || a.localeCompare(b));
+    if (names.length === 0) { zone.innerHTML = ""; return; }
+    let html = `
+      <div class="full-log-panel">
+        <h2>Flag Tracker — This Class</h2>
+        <div class="entry-list">
+    `;
+    names.forEach((name) => {
+      const info = tally[name];
+      html += `
+        <div class="entry">
+          <div class="date-col" style="width:auto;font-weight:700;color:#333;">${escapeHtml(name)}</div>
+          <div class="body-col"><span style="font-size:12px;color:#B45309;font-weight:700;">\u2212${info.neg}</span> <span style="font-size:12px;color:#2C5B39;font-weight:700;margin-left:8px;">+${info.pos}</span> <span style="font-size:11px;color:#999;margin-left:8px;">last ${formatDate(info.lastDate)}</span></div>
+        </div>
+      `;
+    });
+    html += `</div></div>`;
+    zone.innerHTML = html;
+  }
+
+  function renderRecap() {
+    const zone = document.getElementById("recapZone");
+    if (!zone) return;
+    const today = todayStr();
+    const logs = classLogs(currentClassId);
+    const pastDates = [...new Set(logs.map((l) => l.date).filter((d) => d !== today))].sort().reverse();
+    const wl = getWatchlist(currentClassId);
+    const watchNames = Object.keys(wl).sort();
+
+    const lastMeet = lastMeetingDate(currentClassId, sessionDate);
+    const lastAbsentees = lastMeet
+      ? absentNamesForDate(currentClassId, lastMeet).filter((n) => !isReminderDismissed(currentClassId, lastMeet, n)).sort()
+      : [];
+
+    if (pastDates.length === 0 && watchNames.length === 0 && lastAbsentees.length === 0) { zone.innerHTML = ""; return; }
+
+    if (privacyMode && !recapRevealed) {
+      zone.innerHTML = `<div class="recap" style="cursor:pointer;padding:8px 14px;" id="recapRevealBtn">🔒 Class reminders hidden — tap to view privately</div>`;
+      document.getElementById("recapRevealBtn").addEventListener("click", () => {
+        recapRevealed = true;
+        renderRecap();
+      });
+      return;
+    }
+
+    let html = `<div class="recap">`;
+    if (privacyMode) {
+      html = `<div class="recap"><div style="text-align:right;margin-bottom:6px;"><span id="recapHideBtn" style="cursor:pointer;font-size:11px;color:#888;text-decoration:underline;">Hide again</span></div>`;
+    }
+    if (lastAbsentees.length > 0) {
+      const lastLesson = lessonForDate(lastMeet);
+      html += `<div class="recap-title" style="color:#B91C1C;">Check in — absent ${formatDate(lastMeet)}${lastLesson ? ` (${escapeHtml(lastLesson)})` : ""}</div>`;
+      html += `<div class="watch-chip-row" id="reminderChipRow" style="margin-bottom:10px;">`;
+      lastAbsentees.forEach((name) => {
+        html += `<span class="watch-chip absent-on" data-reminder-name="${escapeHtml(name)}" style="cursor:pointer;" title="Tap to dismiss once you've checked in">${escapeHtml(name)} <strong style="margin-left:4px;">×</strong></span>`;
+      });
+      html += `</div>`;
+    }
+    if (pastDates.length > 0) {
+      const lastDate = pastDates[0];
+      const entries = logs.filter((l) => l.date === lastDate)
+        .sort((a, b) => a.createdAt - b.createdAt);
+      html += `<div class="recap-title">Last time in this class — ${formatDate(lastDate)}</div><ul>`;
+      entries.forEach((l) => {
+        const who = l.studentName === "__general__" ? "Whole class" : l.studentName;
+        html += `<li><strong>${escapeHtml(who)}:</strong> ${escapeHtml(l.note)}</li>`;
+      });
+      html += `</ul>`;
+    }
+    if (watchNames.length > 0) {
+      html += `<div class="watching-line">Watching: <strong>${watchNames.map(escapeHtml).join(", ")}</strong></div>`;
+    }
+    html += `</div>`;
+    zone.innerHTML = html;
+
+    if (lastAbsentees.length > 0) {
+      zone.querySelectorAll("[data-reminder-name]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          dismissReminder(currentClassId, lastMeet, chip.getAttribute("data-reminder-name"));
+          renderRecap();
+        });
+      });
+    }
+    const hideBtn = document.getElementById("recapHideBtn");
+    if (hideBtn) {
+      hideBtn.addEventListener("click", () => {
+        recapRevealed = false;
+        renderRecap();
+      });
+    }
+  }
+
+  function renderAttendanceZone() {
+    const zone = document.getElementById("attendanceZone");
+    if (!zone) return;
+    if (!attendanceOpen) { zone.innerHTML = ""; return; }
+    const names = currentArrangement.filter(Boolean);
+    const absentSet = new Set(names.filter((n) => isAbsent(currentClassId, sessionDate, n)));
+
+    zone.innerHTML = `
+      <div class="detail-panel">
+        <div class="detail-head">
+          <h2>Attendance — ${escapeHtml(formatDate(sessionDate))}</h2>
+          <button class="close-btn" id="closeAttendanceBtn">×</button>
+        </div>
+        <div style="margin-bottom:8px;font-size:13px;color:#666;">${absentSet.size} of ${names.length} marked absent — tap a name to toggle</div>
+        <div class="watch-chip-row" id="attendanceChipRow"></div>
+        <div style="margin-top:12px;"><button class="small-btn" id="markAllPresentBtn">Mark everyone present</button></div>
+      </div>
+    `;
+
+    document.getElementById("closeAttendanceBtn").addEventListener("click", () => {
+      attendanceOpen = false;
+      render();
+    });
+
+    const chipRow = document.getElementById("attendanceChipRow");
+    names.forEach((name) => {
+      const absent = absentSet.has(name);
+      const chip = document.createElement("div");
+      chip.className = "watch-chip" + (absent ? " absent-on" : "");
+      chip.innerHTML = `<span class="star">${absent ? "✕" : "✓"}</span>${escapeHtml(name)}`;
+      chip.addEventListener("click", () => {
+        toggleAbsent(currentClassId, sessionDate, name);
+        renderAttendanceZone();
+        renderGrid();
+      });
+      chipRow.appendChild(chip);
+    });
+
+    document.getElementById("markAllPresentBtn").addEventListener("click", () => {
+      if (STORE.attendance[currentClassId]) delete STORE.attendance[currentClassId][sessionDate];
+      saveStore();
+      renderAttendanceZone();
+      renderGrid();
+    });
+  }
+
+  function renderGradesImportZone() {
+    const zone = document.getElementById("gradesImportZone");
+    if (!zone) return;
+    if (!gradesImportOpen) { zone.innerHTML = ""; return; }
+
+    zone.innerHTML = `
+      <div class="detail-panel">
+        <div class="detail-head">
+          <h2>Import Grades — ${escapeHtml(STORE.currentQuarter)}</h2>
+          <button class="close-btn" id="closeGradesImportBtn">×</button>
+        </div>
+        <p style="font-size:12px;color:#666;margin:0 0 8px;">Open your gradebook export CSV, select all, copy, and paste the whole thing below (header row included). Matches students by first name + last initial and applies the grade everywhere that name appears — including Study Hall — so it travels with the student, not the seat. Imports into the <strong>${escapeHtml(STORE.currentQuarter)}</strong> bucket selected in the toolbar.</p>
+        <textarea id="gradesCsvInput" style="width:100%;box-sizing:border-box;min-height:140px;font-family:monospace;font-size:12px;padding:8px;border-radius:8px;border:1px solid #CBD5D3;" placeholder="Paste CSV here..."></textarea>
+        <div style="margin-top:10px;"><button class="primary" id="doImportGradesBtn">Parse &amp; Import</button></div>
+        <div id="gradesImportResult" style="margin-top:10px;font-size:13px;"></div>
+      </div>
+    `;
+
+    document.getElementById("closeGradesImportBtn").addEventListener("click", () => {
+      gradesImportOpen = false;
+      renderGradesImportZone();
+    });
+
+    document.getElementById("doImportGradesBtn").addEventListener("click", () => {
+      const text = document.getElementById("gradesCsvInput").value;
+      const result = importGrades(text);
+      const resultEl = document.getElementById("gradesImportResult");
+      if (result.error) {
+        resultEl.innerHTML = `<span style="color:#B91C1C;">${escapeHtml(result.error)}</span>`;
+        return;
+      }
+      let html = `<strong style="color:#1B7A72;">Matched ${result.matched} student${result.matched === 1 ? "" : "s"}.</strong>`;
+      if (result.flagged && result.flagged.length) {
+        html += `<div style="margin-top:8px;color:#B91C1C;"><strong>${result.flagged.length} skipped — name matches students in more than one section:</strong><ul style="margin:4px 0 0;padding-left:18px;">${result.flagged.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul></div>`;
+      }
+      if (result.unmatched.length) {
+        html += `<div style="margin-top:8px;color:#B45309;">Could not match ${result.unmatched.length} — check spelling or add them manually in their detail panel: ${result.unmatched.map(escapeHtml).join(", ")}</div>`;
+      }
+      resultEl.innerHTML = html;
+      renderGrid();
+      renderDetailZone();
+    });
+  }
+
+  function setAddError(msg, isError) {
+    const el = document.getElementById("addError");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.style.color = isError === false ? "#1B7A72" : "#B91C1C";
+  }
+
+  function addStudent(rawName) {
+    const rawTrimmed = (rawName || "").trim();
+    if (!rawTrimmed) { setAddError(""); return; }
+    // Fill desks first (door, middle, window incl. new seats 32-33), extra seats last.
+    const seatOrder = Array.from({ length: 27 }, (_, k) => k).concat([32, 33, 27, 28, 29, 30, 31]);
+    const emptyIdx = seatOrder.find((i) => !currentArrangement[i]);
+    if (emptyIdx === undefined) {
+      setAddError(`No empty seats left for "${rawTrimmed}" — all 29 desks and 5 extra seats are full. Remove someone or free a seat first.`, true);
+      return;
+    }
+    const name = uniqueNameFor(rawTrimmed, currentArrangement);
+    if (name !== rawTrimmed) {
+      setAddError(`Added as "${name}" since "${rawTrimmed}" is already in this class — keeps their notes separate.`, false);
+    } else {
+      setAddError("");
+    }
+    currentArrangement[emptyIdx] = name;
+    selectedIndex = null;
+    STORE.layouts[currentClassId] = currentArrangement;
+    saveStore();
+    renderGrid();
+  }
+
+  function removeStudent(idx) {
+    currentArrangement[idx] = null;
+    if (selectedIndex === idx) selectedIndex = null;
+    STORE.layouts[currentClassId] = currentArrangement;
+    saveStore();
+    renderGrid();
+  }
+
+  function fontSizeFor(name) {
+    if (!name) return 14;
+    if (name.length <= 7) return 18;
+    if (name.length <= 10) return 15;
+    return 13;
+  }
+
+  const LESSON_TYPE_PRESETS = {
+    "Reading / text-heavy": ["Read Aloud", "Copy of teacher notes/lecture"],
+    "Quiz / test": ["Extended Time", "Eliminate Answer Choices", "Test Corrections"],
+    "New or complex instructions": ["Give Directions in Alternative Format", "Give Directions in Small, Distinct Steps", "Repeat Oral Instructions Verbatim"],
+    "Modified assignment": ["Alt Modified Curriculum"],
+  };
+
+  function renderWhoNeeds() {
+    const zone = document.getElementById("whoNeedsZone");
+    if (!zone) return;
+    if (!whoNeedsOpen) { zone.innerHTML = ""; return; }
+
+    zone.innerHTML = `
+      <div class="who-needs-panel">
+        <h2>Who Needs What</h2>
+        <div class="watch-chip-row" id="presetRow"></div>
+        <div class="watch-chip-row" id="accomFilterRow" style="margin-top:8px;"></div>
+        <div class="scope-row">
+          <label><input type="checkbox" id="allClassesToggle" ${whoNeedsAllClasses ? "checked" : ""}/> Show across all my classes (planning) — otherwise just ${escapeHtml(ROSTERS[currentClassId].label)}</label>
+        </div>
+        <div class="who-needs-result" id="whoNeedsResult"></div>
+      </div>
+    `;
+
+    const presetRow = document.getElementById("presetRow");
+    Object.keys(LESSON_TYPE_PRESETS).forEach((label) => {
+      const chip = document.createElement("span");
+      chip.className = "watch-chip";
+      chip.textContent = label;
+      chip.addEventListener("click", () => {
+        whoNeedsSelected = LESSON_TYPE_PRESETS[label].slice();
+        renderWhoNeeds();
+      });
+      presetRow.appendChild(chip);
+    });
+
+    const filterRow = document.getElementById("accomFilterRow");
+    ACCOMMODATIONS.forEach((acc) => {
+      const chip = document.createElement("span");
+      chip.className = "watch-chip" + (whoNeedsSelected.includes(acc) ? " accom-on" : "");
+      chip.textContent = acc;
+      chip.addEventListener("click", () => {
+        const i = whoNeedsSelected.indexOf(acc);
+        if (i === -1) whoNeedsSelected.push(acc); else whoNeedsSelected.splice(i, 1);
+        renderWhoNeeds();
+      });
+      filterRow.appendChild(chip);
+    });
+
+    document.getElementById("allClassesToggle").addEventListener("change", (e) => {
+      whoNeedsAllClasses = e.target.checked;
+      renderWhoNeeds();
+    });
+
+    const resultEl = document.getElementById("whoNeedsResult");
+    if (whoNeedsSelected.length === 0) {
+      resultEl.innerHTML = `<p class="who-needs-empty">Pick a lesson type above, or tap individual accommodations, to see who's affected.</p>`;
+      return;
+    }
+    const classIds = whoNeedsAllClasses ? CLASS_ORDER.filter((c) => c !== "a_sh" && c !== "b_sh") : [currentClassId];
+    const byAcc = {};
+    whoNeedsSelected.forEach((acc) => { byAcc[acc] = []; });
+    classIds.forEach((classId) => {
+      const roster = ROSTERS[classId];
+      roster.seats.forEach((name) => {
+        const accs = getAccommodations(classId, name);
+        whoNeedsSelected.forEach((acc) => {
+          if (accs.includes(acc)) {
+            const label = whoNeedsAllClasses ? `${name} (${roster.label})` : name;
+            if (!byAcc[acc].includes(label)) byAcc[acc].push(label);
+          }
+        });
+      });
+    });
+    const anyResults = Object.values(byAcc).some((list) => list.length > 0);
+    if (!anyResults) {
+      resultEl.innerHTML = `<p class="who-needs-empty">No one in ${whoNeedsAllClasses ? "your classes" : "this class"} needs the selected accommodation(s).</p>`;
+      return;
+    }
+    resultEl.innerHTML = whoNeedsSelected.map((acc) => {
+      const names = byAcc[acc];
+      if (names.length === 0) return "";
+      return `<div class="result-group"><h3>${escapeHtml(acc)}</h3><ul>${names.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul></div>`;
+    }).join("");
+  }
+
+  // ---------- AcMo panel ----------
+
+  // Opens on the first lap that has no marks yet, so coming back to a class picks up where you left off.
+  function acmoFirstOpenLap() {
+    const r = acmoRecord(currentClassId, sessionDate, false);
+    if (!r) return 0;
+    for (let k = 0; k < ACMO_LAPS; k++) if (Object.keys(r.laps[k]).length === 0) return Math.max(0, k - 1);
+    return ACMO_LAPS - 1;
+  }
+
+  function renderAcmoZone() {
+    const zone = document.getElementById("acmoZone");
+    if (!zone) return;
+    if (!acmoMode) { zone.innerHTML = ""; return; }
+    if (currentClassId.endsWith("_sh")) {
+      zone.innerHTML = `<div class="acmo-panel"><div class="empty-note">AcMo is set up for the Computer Science classes.</div></div>`;
+      return;
+    }
+    const rec = acmoRecord(currentClassId, sessionDate, false);
+    const lesson = acmoLessonForView(currentClassId, sessionDate);
+    const pos = acmoPosition(currentClassId);
+    const lessonIdx = rec ? ACMO_LESSONS.findIndex((l) => l.id === rec.lessonId) : pos;
+
+    let lapBtns = "";
+    for (let k = 0; k < ACMO_LAPS; k++) {
+      lapBtns += `<button class="lap-btn ${k === acmoLap ? "on" : ""}" data-lap="${k}">Lap ${k + 1}</button>`;
+    }
+    let counts = "";
+    for (let k = 0; k < ACMO_LAPS; k++) {
+      const c = acmoCounts(currentClassId, sessionDate, k);
+      const used = acmoLapUsed(currentClassId, sessionDate, k);
+      if (!used && k !== 0) continue;
+      const marked = c.got + c.mis + c.ns + c.conf;
+      const pct = acmoPct(c);
+      counts += `<div class="acmo-count ${marked ? (pct >= 90 ? "goal-met" : "goal-not") : ""}">Lap ${k + 1}: <strong>${c.got} of ${c.present}</strong> got it (${pct}%)
+        <span style="color:#777;"> · M ${c.mis} · NS ${c.ns} · C ${c.conf}${c.unmarked ? " · not checked " + c.unmarked : ""}${c.absent ? " · absent " + c.absent : ""}</span></div>`;
+    }
+
+    let html = `
+      <div class="acmo-panel">
+        <div class="acmo-top">
+          <label style="font-size:12px;color:#666;font-weight:700;display:flex;flex-direction:column;gap:3px;">Lesson for ${escapeHtml(formatDate(sessionDate))}
+            <select id="acmoLessonPick">
+              ${ACMO_LESSONS.map((l, i) => `<option value="${i}" ${i === lessonIdx ? "selected" : ""}>${escapeHtml(l.title)}</option>`).join("")}
+            </select>
+          </label>
+
+        </div>
+        <div class="acmo-look">
+          ${lesson.objective ? `<div class="lbl">Objective</div><div style="font-size:13px;color:#333;margin:2px 0 6px;">${escapeHtml(lesson.objective)}</div>` : ""}
+          ${lesson.standards.length ? `<div class="lbl">TN standards</div><div style="font-size:13px;color:#333;margin:2px 0 6px;">${escapeHtml(lesson.standards.join(", "))}</div>` : ""}
+          <div class="lbl">Look For</div>
+          <div class="txt">${escapeHtml(lesson.lookFor)}</div>
+          <div class="lbl" style="margin-top:6px;">Criteria for success</div>
+          <ol>${lesson.cfs.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ol>
+          ${lesson.watchFor ? `<div class="lbl" style="margin-top:6px;">Mark M when you see</div><div style="font-size:13px;color:#333;">${escapeHtml(lesson.watchFor)}</div>` : ""}
+        </div>
+        <div class="acmo-key">Tap ✓ each time a student shows mastery and ✗ each time you see a misconception; the seat keeps today’s count. The first tap fills Lap 1 and the latest tap fills Lap 2. Tap a name to remove one, write a note, mark Not started or Conferenced, or note what they were doing.
+          <span><strong>√</strong> Got it</span><span><strong>M</strong> Misconception</span><span><strong>NS</strong> Not started</span><span><strong>C</strong> Conferenced</span><span>Absent comes from attendance</span><span>Tap a name to note what they were doing: P Passive, A Active, C Constructive, I Interactive</span>
+        </div>
+        <div class="acmo-counts">${counts}</div>
+        ${acmoIcapLine(currentClassId, sessionDate)}
+        <div class="acmo-actions">
+          <button id="acmoPrintBtn">Print AcMo sheet (this week)</button>
+          <button id="acmoExcelBtn" title="Every class on its own tab, every AcMo day so far, plus a summary tab">AcMo data to Excel (all classes)</button>
+          <button id="acmoDoneBtn" title="This class moves to the next lesson the next time you open it">Lesson done: next class starts ${escapeHtml((ACMO_LESSONS[Math.min(lessonIdx + 1, ACMO_LESSONS.length - 1)] || {}).title || "")}</button>
+          <button id="acmoEditBtn">${acmoEditOpen ? "Close lessons" : "Edit lessons / Add a lesson"}</button>
+        </div>
+        <div id="acmoEditZone"></div>
+      </div>`;
+    zone.innerHTML = html;
+
+    zone.querySelectorAll("[data-lap]").forEach((b) => b.addEventListener("click", () => {
+      acmoLap = Number(b.getAttribute("data-lap"));
+      renderGrid();
+    }));
+    const nextBtn = document.getElementById("acmoNextLapBtn");
+    if (nextBtn) nextBtn.addEventListener("click", () => { acmoLap = Math.min(acmoLap + 1, ACMO_LAPS - 1); renderGrid(); });
+    document.getElementById("acmoLessonPick").addEventListener("change", (e) => {
+      const i = Number(e.target.value);
+      STORE.acmo.position[currentClassId] = i;
+      const r = acmoRecord(currentClassId, sessionDate, false);
+      if (r) r.lessonId = ACMO_LESSONS[i].id;
+      saveStore();
+      renderAcmoZone();
+    });
+    document.getElementById("acmoDoneBtn").addEventListener("click", () => {
+      STORE.acmo.position[currentClassId] = Math.min(lessonIdx + 1, ACMO_LESSONS.length - 1);
+      saveStore();
+      const btn = document.getElementById("acmoDoneBtn");
+      if (btn) btn.textContent = "Saved: " + ROSTERS[currentClassId].label + " moves to the next lesson next class ✓";
+    });
+    document.getElementById("acmoPrintBtn").addEventListener("click", printAcmoWeek);
+    document.getElementById("acmoExcelBtn").addEventListener("click", exportAcmoExcel);
+    document.getElementById("acmoEditBtn").addEventListener("click", () => { acmoEditOpen = !acmoEditOpen; renderAcmoZone(); });
+    renderAcmoEdit();
+  }
+
+  // What students were doing, lap by lap (counts only; no mode is called better).
+  function acmoIcapLine(classId, date) {
+    const r = acmoRecord(classId, date, false);
+    if (!r || !r.acts) return "";
+    let out = "";
+    for (let k = 0; k < ACMO_LAPS; k++) {
+      const lap = r.acts[k] || {};
+      const ids = Object.keys(lap).filter((n) => !isAbsent(classId, date, n)).map((n) => lap[n]);
+      if (!ids.length) continue;
+      const c = { P: 0, A: 0, C: 0, I: 0 };
+      ids.forEach((id) => { const a = actInfo(id); if (a) c[a.mode]++; });
+      const partner = ids.filter((id) => id === "p_partner").length;
+      out += `<div>Lap ${k + 1}, what students were doing (${ids.length} noted): Passive ${c.P} · Active ${c.A} · Constructive ${c.C} · Interactive ${c.I}${partner ? ` · letting a partner do the work ${partner}` : ""}</div>`;
+    }
+    return out ? `<div class="acmo-icap">${out}</div>` : "";
+  }
+
+  function renderAcmoEdit() {
+    const zone = document.getElementById("acmoEditZone");
+    if (!zone) return;
+    if (!acmoEditOpen) { zone.innerHTML = ""; return; }
+    const lbl = 'style="font-size:11px;color:#666;font-weight:700;"';
+    let html = `<div class="acmo-edit" style="margin-top:10px;">`;
+    ACMO_LESSONS.forEach((base, i) => {
+      const l = acmoLesson(i);
+      html += `<div class="lesson-block"><h3>${escapeHtml(l.title)}</h3>
+        ${base.custom ? `<label ${lbl}>Lesson name<input type="text" data-edit-title="${i}" value="${escapeHtml(l.title)}" /></label>` : ""}
+        <label ${lbl}>Objective<textarea rows="2" data-edit-obj="${i}">${escapeHtml(l.objective)}</textarea></label>
+        <label ${lbl}>TN standards (separate with commas)<input type="text" data-edit-std="${i}" value="${escapeHtml(l.standards.join(", "))}" /></label>
+        <label ${lbl}>Look For<input type="text" data-edit-look="${i}" value="${escapeHtml(l.lookFor)}" /></label>
+        <label ${lbl}>Criteria for success (one per line)<textarea rows="3" data-edit-cfs="${i}">${escapeHtml(l.cfs.join("\n"))}</textarea></label>
+        <label ${lbl}>Mark M when you see<input type="text" data-edit-watch="${i}" value="${escapeHtml(l.watchFor)}" /></label>
+        ${base.custom ? `<button data-del-lesson="${i}" style="font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid #E5B8B8;background:#fff;color:#B91C1C;cursor:pointer;">Remove this lesson</button>` : ""}
+      </div>`;
+    });
+    html += `<button class="primary" id="acmoSaveEditsBtn" style="background:#1B7A72;color:#fff;border:1px solid #1B7A72;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;">Save lessons</button>
+      <div class="lesson-block" style="margin-top:14px;"><h3>Add a lesson</h3>
+        <label ${lbl}>Lesson name<input type="text" id="newLessonTitle" placeholder="Unit 4 Day 5 — Cleaning Our Data" /></label>
+        <label ${lbl}>Comes after<select id="newLessonAfter" style="width:100%;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid #CBD5D3;margin:3px 0 6px;">
+          ${ACMO_LESSONS.map((l, i) => `<option value="${escapeHtml(l.id)}" ${i === ACMO_LESSONS.length - 1 ? "selected" : ""}>${escapeHtml(l.title)}</option>`).join("")}
+        </select></label>
+        <label ${lbl}>Objective<textarea rows="2" id="newLessonObj"></textarea></label>
+        <label ${lbl}>TN standards (separate with commas)<input type="text" id="newLessonStd" placeholder="CS.DA.1, CS.DA.2" /></label>
+        <label ${lbl}>Look For<input type="text" id="newLessonLook" /></label>
+        <label ${lbl}>Criteria for success (one per line)<textarea rows="3" id="newLessonCfs"></textarea></label>
+        <label ${lbl}>Mark M when you see<input type="text" id="newLessonWatch" /></label>
+        <button id="acmoAddLessonBtn" style="background:#1B7A72;color:#fff;border:1px solid #1B7A72;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;">Add lesson</button>
+        <div id="newLessonErr" style="font-size:12px;color:#B91C1C;margin-top:4px;"></div>
+      </div></div>`;
+    zone.innerHTML = html;
+    const splitStd = (v) => v.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+    const splitLines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean);
+    document.getElementById("acmoSaveEditsBtn").addEventListener("click", () => {
+      ACMO_LESSONS.forEach((base, i) => {
+        const obj = zone.querySelector(`[data-edit-obj="${i}"]`).value.trim();
+        const std = splitStd(zone.querySelector(`[data-edit-std="${i}"]`).value);
+        const look = zone.querySelector(`[data-edit-look="${i}"]`).value.trim();
+        const cfs = splitLines(zone.querySelector(`[data-edit-cfs="${i}"]`).value);
+        const watch = zone.querySelector(`[data-edit-watch="${i}"]`).value.trim();
+        if (base.custom) {
+          const c = STORE.acmo.customLessons.find((x) => x.id === base.id);
+          if (c) {
+            const t = zone.querySelector(`[data-edit-title="${i}"]`).value.trim();
+            Object.assign(c, { title: t || c.title, objective: obj, standards: std, lookFor: look || c.lookFor, cfs, watchFor: watch });
+          }
+          return;
+        }
+        const ed = { rev: base.rev || 1 };
+        if (obj && obj !== (base.objective || "")) ed.objective = obj;
+        if (std.length && std.join("|") !== (base.standards || []).join("|")) ed.standards = std;
+        if (look && look !== base.lookFor) ed.lookFor = look;
+        if (cfs.length && cfs.join("|") !== base.cfs.join("|")) ed.cfs = cfs;
+        if (watch && watch !== (base.watchFor || "")) ed.watchFor = watch;
+        if (Object.keys(ed).length > 1) STORE.acmo.lessonEdits[base.id] = ed;
+        else delete STORE.acmo.lessonEdits[base.id];
+      });
+      rebuildAcmoLessons();
+      saveStore();
+      acmoEditOpen = false;
+      renderAcmoZone();
+    });
+    zone.querySelectorAll("[data-del-lesson]").forEach((btn) => btn.addEventListener("click", () => {
+      const l = ACMO_LESSONS[Number(btn.getAttribute("data-del-lesson"))];
+      if (!l || !confirm("Remove " + l.title + " from the lesson list? Marks already saved for it stay in your data.")) return;
+      STORE.acmo.customLessons = STORE.acmo.customLessons.filter((x) => x.id !== l.id);
+      STORE.acmo.customLessons.forEach((x) => { if (x.after === l.id) x.after = l.after; });
+      rebuildAcmoLessons();
+      saveStore();
+      renderAcmoZone();
+    }));
+    document.getElementById("acmoAddLessonBtn").addEventListener("click", () => {
+      const title = document.getElementById("newLessonTitle").value.trim();
+      const look = document.getElementById("newLessonLook").value.trim();
+      const err = document.getElementById("newLessonErr");
+      if (!title || !look) { err.textContent = "A lesson needs a name and a Look For."; return; }
+      STORE.acmo.customLessons.push({
+        id: "c" + Date.now().toString(36), title,
+        after: document.getElementById("newLessonAfter").value,
+        objective: document.getElementById("newLessonObj").value.trim(),
+        standards: splitStd(document.getElementById("newLessonStd").value),
+        lookFor: look,
+        cfs: splitLines(document.getElementById("newLessonCfs").value),
+        watchFor: document.getElementById("newLessonWatch").value.trim(),
+      });
+      rebuildAcmoLessons();
+      saveStore();
+      renderAcmoZone();
+    });
+  }
+
+  // The school's AcMo layout: one class, one week. Each day is a column split into laps.
+  function printAcmoWeek() {
+    const d = new Date(sessionDate + "T12:00:00");
+    const monday = new Date(d); monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const days = [];
+    for (let k = 0; k < 5; k++) {
+      const x = new Date(monday); x.setDate(monday.getDate() + k);
+      days.push(x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"));
+    }
+    const recs = STORE.acmo.records[currentClassId] || {};
+    const used = days.filter((dt) => recs[dt]);
+    if (used.length === 0) { toast("No AcMo marks for this class this week yet."); return; }
+    const names = currentArrangement.filter(Boolean).slice().sort((a, b) => a.localeCompare(b));
+    const short = { got: "√", mis: "M", ns: "NS", conf: "C" };
+    const esc = escapeHtml;
+
+    let head1 = `<th rowspan="2" class="nm">Student Name</th>`;
+    let head2 = "";
+    used.forEach((dt) => {
+      const l = acmoLessonById(recs[dt].lessonId);
+      head1 += `<th colspan="${ACMO_LAPS}">${esc(formatDate(dt))}<div class="ls">${esc(l ? l.title.replace(/^Unit 4 /, "") : "")}</div></th>`;
+      for (let k = 0; k < ACMO_LAPS; k++) head2 += `<th class="lp">${k + 1}</th>`;
+    });
+    let body = "";
+    names.forEach((n) => {
+      body += `<tr><td class="nm">${esc(n)}</td>`;
+      used.forEach((dt) => {
+        const absent = isAbsent(currentClassId, dt, n);
+        for (let k = 0; k < ACMO_LAPS; k++) {
+          const m = absent ? "A" : (short[recs[dt].laps[k][n]] || "");
+          body += `<td class="mk ${m === "M" || m === "NS" ? "nt" : ""}">${m}</td>`;
+        }
+      });
+      body += `</tr>`;
+    });
+    let totals = `<tr class="tot"><td class="nm">Got it</td>`;
+    used.forEach((dt) => {
+      for (let k = 0; k < ACMO_LAPS; k++) {
+        const c = acmoCounts(currentClassId, dt, k);
+        totals += `<td class="mk">${acmoLapUsed(currentClassId, dt, k) ? acmoPct(c) + "%" : ""}</td>`;
+      }
+    });
+    totals += `</tr>`;
+    let looks = "";
+    used.forEach((dt) => {
+      const l = acmoLessonById(recs[dt].lessonId);
+      if (!l) return;
+      looks += `<div class="lf"><strong>${esc(formatDate(dt))}: ${esc(l.lookFor)}</strong>${l.objective ? `<div style="margin:0 0 2px 4px;">Objective: ${esc(l.objective)}</div>` : ""}${l.standards.length ? `<div style="margin:0 0 2px 4px;">Standards: ${esc(l.standards.join(", "))}</div>` : ""}<ol>${l.cfs.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>${l.watchFor ? `<div style="margin:0 0 6px 4px;">Misconception: ${esc(l.watchFor)}</div>` : ""}</div>`;
+    });
+
+    const doc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AcMo Tracker ${esc(ROSTERS[currentClassId].label)}</title>
+      <style>
+        body { font-family: Calibri, Arial, sans-serif; color: #111; margin: 18px; }
+        h1 { font-family: Cambria, Georgia, serif; font-size: 18px; margin: 0 0 4px; }
+        .meta { font-size: 13px; margin-bottom: 10px; }
+        .lfbox { border: 1px solid #333; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; }
+        .lfbox .t { font-weight: 700; text-transform: uppercase; font-size: 11px; margin-bottom: 4px; }
+        .lf ol { margin: 2px 0 6px; padding-left: 18px; }
+        table { border-collapse: collapse; width: 100%; font-size: 12px; }
+        th, td { border: 1px solid #333; padding: 3px 4px; text-align: center; }
+        th .ls { font-weight: 400; font-size: 10px; }
+        .nm { text-align: left; white-space: nowrap; }
+        .lp { width: 22px; }
+        .mk { width: 22px; }
+        .nt { font-weight: 700; }
+        .tot td { font-weight: 700; background: #f2f2f2; }
+        .key { font-size: 11px; margin-top: 8px; }
+        @media print { body { margin: 8mm; } button { display: none; } }
+      </style></head><body>
+      <button onclick="window.print()" style="float:right;font-size:13px;padding:6px 12px;">Print</button>
+      <h1>AcMo Tracker</h1>
+      <div class="meta">Week of ${esc(formatDate(days[0]))} &nbsp;&nbsp; Class/Block: ${esc(ROSTERS[currentClassId].label)} &nbsp;&nbsp; Ms. Vasallo</div>
+      <div class="lfbox"><div class="t">Look Fors and Criteria for Success</div>${looks}</div>
+      <table><thead><tr>${head1}</tr><tr>${head2}</tr></thead><tbody>${body}${totals}</tbody></table>
+      <div class="key">Lap 1 is the first walk around the room during independent work; Lap 2 is after feedback. √ = got it &nbsp; M = misconception &nbsp; NS = not started &nbsp; C = conferenced &nbsp; A = absent. Got it % is out of students present.</div>
+      </body></html>`;
+    let w = null;
+    if (!CLOUD) { try { w = window.open("", "_blank"); } catch (e) { w = null; } }
+    if (w) { w.document.open(); w.document.write(doc); w.document.close(); return; }
+    // On a Claude page the sheet is saved as a file: open it and print from there.
+    saveFile("AcMo " + ROSTERS[currentClassId].label.replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, " ") + " week of " + days[0] + ".html", doc);
+  }
+
+  // Every AcMo day so far, one tab per class, plus a Summary tab for watching the unit over time.
+  function exportAcmoExcel() {
+    const btn = document.getElementById("acmoExcelBtn");
+    const oldText = btn ? btn.textContent : "";
+    const classIds = CLASS_ORDER.filter((id) => !id.endsWith("_sh"));
+    const anyData = classIds.some((id) => Object.keys(STORE.acmo.records[id] || {}).length > 0);
+    if (!anyData) { toast("No AcMo marks saved yet."); return; }
+    if (btn) btn.textContent = "Preparing...";
+    const sym = { got: "√", mis: "M", ns: "NS", conf: "C" };
+    const tabName = (id) => id.replace("a_p", "A").replace("b_p", "B");
+    loadSheetJS().then(() => {
+      const wb = XLSX.utils.book_new();
+      const summary = [["Class", "Date", "Lesson", "TN standards", "Look For", "Present", "Lap 1 got it %", "Lap 2 got it %", "Change from Lap 1 to Lap 2 (points)", "Ended day on M", "Ended day on NS"]];
+
+      classIds.forEach((classId) => {
+        const recs = STORE.acmo.records[classId] || {};
+        const dates = Object.keys(recs).sort();
+        const names = getArrangement(classId).filter(Boolean).slice().sort((a, b) => a.localeCompare(b));
+        const lessonRow = ["Lesson"];
+        const headRow = ["Student"];
+        dates.forEach((dt) => {
+          const l = acmoLessonById(recs[dt].lessonId);
+          const title = l ? l.title.replace(/^Unit 4 /, "") : "";
+          for (let k = 0; k < ACMO_LAPS; k++) { lessonRow.push(k === 0 ? title : ""); headRow.push(formatDate(dt) + " Lap " + (k + 1)); }
+          lessonRow.push(""); headRow.push(formatDate(dt) + " End of day");
+        });
+        headRow.push("Days got it", "Days M", "Days NS", "Days conferenced", "Days absent", "Total \u2713 taps (mastery)", "Total \u2717 taps (misconception)");
+        lessonRow.push("", "", "", "", "", "", "");
+        const rows = [[ROSTERS[classId].label + " — AcMo over time"], lessonRow, headRow];
+
+        names.forEach((n) => {
+          const row = [n];
+          const tally = { got: 0, mis: 0, ns: 0, conf: 0, abs: 0 };
+          dates.forEach((dt) => {
+            const absent = isAbsent(classId, dt, n);
+            for (let k = 0; k < ACMO_LAPS; k++) row.push(absent ? "A" : (sym[recs[dt].laps[k][n]] || ""));
+            const fin = absent ? "A" : (sym[acmoFinalMark(recs[dt], n)] || "");
+            row.push(fin);
+            if (absent) tally.abs++;
+            else { const f = acmoFinalMark(recs[dt], n); if (f) tally[f]++; }
+          });
+          let tapGot = 0, tapMis = 0;
+          dates.forEach((dt) => { const c = passCounts(classId, dt, n); tapGot += c.got; tapMis += c.mis; });
+          row.push(tally.got, tally.mis, tally.ns, tally.conf, tally.abs, tapGot, tapMis);
+          rows.push(row);
+        });
+
+        const pctRow = ["Got it % (of present)"];
+        dates.forEach((dt) => {
+          const lapPcts = [];
+          for (let k = 0; k < ACMO_LAPS; k++) {
+            const used = acmoLapUsed(classId, dt, k);
+            const v = used ? acmoPct(acmoCounts(classId, dt, k)) : "";
+            pctRow.push(v === "" ? "" : v + "%");
+            if (used) lapPcts.push(v);
+          }
+          pctRow.push("");
+          const c0 = acmoCounts(classId, dt, 0);
+          const l = acmoLessonById(recs[dt].lessonId);
+          let endM = 0, endNS = 0;
+          names.forEach((n) => {
+            if (isAbsent(classId, dt, n)) return;
+            const f = acmoFinalMark(recs[dt], n);
+            if (f === "mis") endM++; else if (f === "ns") endNS++;
+          });
+          const lapCell = (k) => (acmoLapUsed(classId, dt, k) ? acmoPct(acmoCounts(classId, dt, k)) : "");
+          summary.push([
+            tabName(classId), dt, l ? l.title : "", l ? l.standards.join(", ") : "", l ? l.lookFor : "", c0.present,
+            lapCell(0), lapCell(1),
+            lapPcts.length > 1 ? lapPcts[lapPcts.length - 1] - lapPcts[0] : "",
+            endM, endNS,
+          ]);
+        });
+        rows.push([]);
+        rows.push(pctRow);
+        if (dates.length === 0) rows.push(["No AcMo days yet for this class."]);
+        rows.push([]);
+        rows.push(["√ = got it, M = misconception, NS = not started, C = conferenced, A = absent. End of day = the last lap the student was marked."]);
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const cols = [{ wch: 22 }];
+        dates.forEach(() => { for (let k = 0; k <= ACMO_LAPS; k++) cols.push({ wch: 10 }); });
+        cols.push({ wch: 11 }, { wch: 8 }, { wch: 9 }, { wch: 11 });
+        ws["!cols"] = cols;
+        XLSX.utils.book_append_sheet(wb, ws, tabName(classId));
+      });
+
+      const icapRows = [["Class", "Date", "Lesson", "Student", "Lap", "Mark", "What they were doing", "ICAP mode"]];
+      classIds.forEach((classId) => {
+        const recs = STORE.acmo.records[classId] || {};
+        Object.keys(recs).sort().forEach((dt) => {
+          const r = recs[dt];
+          if (!r.acts) return;
+          const l = acmoLessonById(r.lessonId);
+          for (let k = 0; k < ACMO_LAPS; k++) {
+            const lap = r.acts[k] || {};
+            Object.keys(lap).sort().forEach((n) => {
+              const a = actInfo(lap[n]);
+              if (!a) return;
+              icapRows.push([tabName(classId), dt, l ? l.title : "", n, k + 1, sym[(r.laps[k] || {})[n]] || "", a.label, ICAP_MODES[a.mode]]);
+            });
+          }
+        });
+      });
+      if (icapRows.length > 1) {
+        const iws = XLSX.utils.aoa_to_sheet(icapRows);
+        iws["!cols"] = [{ wch: 7 }, { wch: 11 }, { wch: 34 }, { wch: 20 }, { wch: 5 }, { wch: 6 }, { wch: 34 }, { wch: 13 }];
+        XLSX.utils.book_append_sheet(wb, iws, "What students were doing");
+      }
+
+      const body = summary.slice(1).sort((a, b) => (a[1] > b[1] ? 1 : a[1] < b[1] ? -1 : (a[0] > b[0] ? 1 : a[0] < b[0] ? -1 : 0)));
+      const sws = XLSX.utils.aoa_to_sheet([summary[0]].concat(body));
+      sws["!cols"] = [{ wch: 7 }, { wch: 11 }, { wch: 34 }, { wch: 24 }, { wch: 60 }, { wch: 8 }, { wch: 13 }, { wch: 13 }, { wch: 18 }, { wch: 13 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, sws, "Summary");
+      // Summary first
+      wb.SheetNames.unshift(wb.SheetNames.pop());
+
+      saveWorkbook(wb, `AcMo_Over_Time_${todayStr()}.xlsx`);
+      if (btn) btn.textContent = "Exported ✓";
+      setTimeout(() => { if (btn) btn.textContent = oldText; }, 1500);
+    }).catch((e) => {
+      console.error(e);
+      if (btn) btn.textContent = "Export failed";
+      setTimeout(() => { if (btn) btn.textContent = oldText; }, 1500);
+    });
+  }
+
+  // Room layout: three rows that run front-to-back, tables zigzag so students face each other.
+  // Seat slots 0-10 = door side (11), 11-20 = middle (10), window side = 21-26 plus 32-33 (8), 27-31 = extra seats.
+  // The two window seats added 11/03 use slots 32-33 so no saved seat moves.
+  const range = (a, n) => Array.from({ length: n }, (_, k) => a + k);
+  const ROOM_ROWS = [
+    { label: "DOOR SIDE", slots: range(0, 11) },
+    { label: "MIDDLE", slots: range(11, 10) },
+    { label: "WINDOW SIDE", slots: range(21, 6).concat([32, 33]) },
+  ];
+  const EXTRA_START = 27;
+
+  function renderGrid() {
+    const gridEl = document.getElementById("groupGrid");
+    if (!gridEl) return;
+    gridEl.innerHTML = "";
+    ROOM_ROWS.forEach((row) => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "zrow";
+      const label = document.createElement("div");
+      label.className = "group-label";
+      label.textContent = row.label + " \u00B7 " + row.slots.length + " SEATS";
+      rowEl.appendChild(label);
+      const zig = document.createElement("div");
+      zig.className = "zig";
+      for (let k = 0; k < row.slots.length; k++) {
+        const seat = makeSeat(row.slots[k]);
+        seat.style.gridColumn = String((k % 2) + 1);
+        seat.style.gridRow = (k + 1) + " / span 2";
+        zig.appendChild(seat);
+      }
+      rowEl.appendChild(zig);
+      gridEl.appendChild(rowEl);
+    });
+    let extraUsed = false;
+    for (let i = EXTRA_START; i < 32; i++) if (currentArrangement[i]) extraUsed = true;
+    if (extraUsed || rearrangeMode) {
+      const ex = document.createElement("div");
+      ex.className = "extra-row";
+      const label = document.createElement("div");
+      label.className = "group-label";
+      label.textContent = "EXTRA SEATS (NO DESK IN THE ROWS)";
+      ex.appendChild(label);
+      const seatsEl = document.createElement("div");
+      seatsEl.className = "seats";
+      for (let i = EXTRA_START; i < 32; i++) seatsEl.appendChild(makeSeat(i));
+      ex.appendChild(seatsEl);
+      gridEl.appendChild(ex);
+    }
+    if (acmoMode) renderAcmoZone();
+  }
+
+  function makeSeat(idx) {
+    const name = currentArrangement[idx];
+    const seat = document.createElement("div");
+    const wl = getWatchlist(currentClassId);
+    const isWatched = name && wl.hasOwnProperty(name);
+    const isAbsentToday = name && isAbsent(currentClassId, sessionDate, name);
+    const flagCounts = name ? getFlagCounts(currentClassId, sessionDate, name) : { pos: 0, neg: 0 };
+    const logCount = name ? studentLogs(currentClassId, name).length : 0;
+    const accommodations = name ? getAccommodations(currentClassId, name) : [];
+
+    seat.className = "seat" + (name ? "" : " empty") + (isWatched ? " watched" : "") + (isAbsentToday ? " absent-today" : "")
+      + (flagCounts.neg > 0 && currentClassId.endsWith("_sh") ? " has-negflag" : "")
+      + (accommodations.length > 0 && (!privacyMode || (acmoMode && !currentClassId.endsWith("_sh"))) ? " has-accommodations" : "")
+      + (name && detailTarget === name ? " open-detail" : "");
+    seat.dataset.idx = idx;
+    if (accommodations.length > 0 && !privacyMode) seat.title = "Accommodations: " + accommodations.join(", ");
+    const acmoOn = acmoMode && !currentClassId.endsWith("_sh");
+    const acmoRec = acmoOn && name && !isAbsentToday ? acmoRecord(currentClassId, sessionDate, false) : null;
+    const acmoNow = acmoRec ? acmoFinalMark(acmoRec, name) : "";
+    if (acmoNow) seat.classList.add("acmo-" + acmoNow);
+
+    if (name) {
+      if (isWatched) {
+        const star = document.createElement("span");
+        star.className = "star-badge";
+        star.textContent = "★";
+        seat.appendChild(star);
+      }
+      if (isAbsentToday) {
+        const abs = document.createElement("span");
+        abs.className = "absent-badge";
+        abs.textContent = "ABSENT";
+        seat.appendChild(abs);
+      }
+      const span = document.createElement("span");
+      span.className = "name-text";
+      span.textContent = name;
+      span.style.fontSize = fontSizeFor(name) + "px";
+      seat.appendChild(span);
+      if (acmoOn && !isAbsentToday) {
+        if (acmoNow) {
+          const mk = document.createElement("span");
+          mk.className = "acmo-mark";
+          mk.textContent = ACMO_MARKS.find((m) => m.id === acmoNow).short;
+          seat.appendChild(mk);
+        }
+        let actNow = "";
+        for (let k = ACMO_LAPS - 1; k >= 0 && !actNow; k--) actNow = acmoAct(currentClassId, sessionDate, k, name);
+        if (actNow && actInfo(actNow)) {
+          const ab = document.createElement("span");
+          ab.className = "acmo-act";
+          ab.textContent = actInfo(actNow).mode;
+          ab.title = actInfo(actNow).label;
+          seat.appendChild(ab);
+        }
+        const l1 = acmoRec && acmoRec.laps[0] && acmoRec.laps[0][name];
+        const l2 = acmoRec && acmoRec.laps[1] && acmoRec.laps[1][name];
+        if (l1 && l2) {
+          const pv = document.createElement("span");
+          pv.className = "acmo-prev";
+          pv.textContent = "Lap 1: " + ACMO_MARKS.find((m) => m.id === l1).label;
+          seat.appendChild(pv);
+        }
+      }
+      const grade = getGrade(currentClassId, name);
+      if (grade && !privacyMode && !acmoOn) {
+        const gline = document.createElement("span");
+        gline.className = "grade-line " + gradeColorClass(grade);
+        gline.textContent = grade;
+        seat.appendChild(gline);
+      }
+      if (logCount > 0 && !privacyMode && !acmoOn) {
+        const cnt = document.createElement("span");
+        cnt.className = "log-count";
+        cnt.textContent = logCount + (logCount === 1 ? " note" : " notes");
+        seat.appendChild(cnt);
+      }
+      seat.draggable = !acmoOn;
+
+      if (!acmoOn) {
+      const delBtn = document.createElement("button");
+      delBtn.className = "delete-btn";
+      delBtn.type = "button";
+      delBtn.textContent = "\u00d7";
+      delBtn.title = "Remove " + name;
+      delBtn.addEventListener("click", (e) => { e.stopPropagation(); removeStudent(idx); });
+      delBtn.addEventListener("dragstart", (e) => e.stopPropagation());
+      seat.appendChild(delBtn);
+      }
+
+      if (!isAbsentToday && !currentClassId.endsWith("_sh")) {
+        // Check / X: every tap counts one more for today (check = mastery, X = misconception).
+        const pc = passCounts(currentClassId, sessionDate, name);
+        const mkBtn = (cls, mark, symbol, label) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          const n = pc[mark];
+          b.className = "flag-btn " + cls + (n ? " flagged" : "");
+          b.textContent = n ? symbol + n : symbol;
+          b.title = (n ? n + " " + label + " today — tap to add another. " : "Tap to record " + label + ". ") + "To take one back, tap the name.";
+          b.addEventListener("click", (e) => { e.stopPropagation(); passTap(name, mark); });
+          b.addEventListener("dragstart", (e) => e.stopPropagation());
+          seat.appendChild(b);
+        };
+        mkBtn("flag-neg", "mis", "✗", "misconception");
+        mkBtn("flag-pos", "got", "✓", "mastery");
+      }
+
+      if (!isAbsentToday && !acmoOn && currentClassId.endsWith("_sh")) {
+        const negBtn = document.createElement("button");
+        negBtn.type = "button";
+        negBtn.className = "flag-btn flag-neg" + (flagCounts.neg > 0 ? " flagged" : "");
+        negBtn.textContent = flagCounts.neg > 0 ? String(flagCounts.neg) : "\u2212";
+        negBtn.title = flagCounts.neg > 0 ? flagCounts.neg + " negative today — tap to add another" : "Tap to flag negative";
+        negBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          incrementFlag(currentClassId, sessionDate, name, "neg");
+          renderGrid();
+          renderFlagTracker();
+        });
+        negBtn.addEventListener("dragstart", (e) => e.stopPropagation());
+        seat.appendChild(negBtn);
+
+        const posBtn = document.createElement("button");
+        posBtn.type = "button";
+        posBtn.className = "flag-btn flag-pos" + (flagCounts.pos > 0 ? " flagged" : "");
+        posBtn.textContent = flagCounts.pos > 0 ? String(flagCounts.pos) : "+";
+        posBtn.title = flagCounts.pos > 0 ? flagCounts.pos + " positive today — tap to add another" : "Tap to flag positive";
+        posBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          incrementFlag(currentClassId, sessionDate, name, "pos");
+          renderGrid();
+          renderFlagTracker();
+        });
+        posBtn.addEventListener("dragstart", (e) => e.stopPropagation());
+        seat.appendChild(posBtn);
+      }
+    } else {
+      seat.textContent = "—";
+    }
+
+    if (idx === selectedIndex) seat.classList.add("selected");
+
+    seat.addEventListener("dragstart", (e) => {
+      if (!name) { e.preventDefault(); return; }
+      seat.classList.add("dragging");
+      e.dataTransfer.setData("text/plain", String(idx));
+      e.dataTransfer.effectAllowed = "move";
+    });
+    seat.addEventListener("dragend", () => seat.classList.remove("dragging"));
+    seat.addEventListener("dragover", (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; seat.classList.add("drag-over"); });
+    seat.addEventListener("dragleave", () => seat.classList.remove("drag-over"));
+    seat.addEventListener("drop", (e) => {
+      e.preventDefault();
+      seat.classList.remove("drag-over");
+      const fromIdx = Number(e.dataTransfer.getData("text/plain"));
+      swapSeats(fromIdx, idx);
+    });
+
+    seat.addEventListener("click", () => {
+      if (rearrangeMode) {
+        if (selectedIndex === null) {
+          if (!name) return;
+          selectedIndex = idx;
+          renderGrid();
+        } else if (selectedIndex === idx) {
+          selectedIndex = null;
+          renderGrid();
+        } else {
+          const from = selectedIndex;
+          selectedIndex = null;
+          swapSeats(from, idx);
+        }
+      } else {
+        if (!name) return;
+        detailTarget = detailTarget === name ? null : name;
+        renderGrid();
+        renderDetailZone();
+        if (detailTarget) {
+          document.getElementById("detailZone").scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    });
+
+    return seat;
+  }
+
+  function swapSeats(fromIdx, toIdx) {
+    if (fromIdx === toIdx || isNaN(fromIdx) || isNaN(toIdx)) return;
+    const tmp = currentArrangement[toIdx];
+    currentArrangement[toIdx] = currentArrangement[fromIdx];
+    currentArrangement[fromIdx] = tmp;
+    STORE.layouts[currentClassId] = currentArrangement;
+    saveStore();
+    renderGrid();
+  }
+
+  // ---------- detail panel ----------
+
+  function renderDetailZone() {
+    const zone = document.getElementById("detailZone");
+    if (!zone) return;
+    if (!detailTarget) { zone.innerHTML = ""; return; }
+
+    const isGeneral = detailTarget === "__general__";
+    const wl = getWatchlist(currentClassId);
+    const isWatched = !isGeneral && wl.hasOwnProperty(detailTarget);
+    const absenceDates = isGeneral ? [] : absentDatesForStudent(currentClassId, detailTarget);
+    const entries = isGeneral
+      ? classLogs(currentClassId).filter((l) => l.studentName === "__general__")
+          .slice().sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.createdAt - a.createdAt))
+      : studentLogs(currentClassId, detailTarget);
+
+    zone.innerHTML = `
+      <div class="detail-panel">
+        <div class="detail-head">
+          <h2>${isGeneral ? "Whole-Class Notes" : escapeHtml(detailTarget)}</h2>
+          <button class="close-btn" id="closeDetailBtn">×</button>
+        </div>
+        ${isGeneral || currentClassId.endsWith("_sh") ? "" : acmoDetailHtml(detailTarget)}
+        ${isGeneral ? "" : `
+          <div class="watch-toggle-row">
+            <button id="watchToggleBtn" class="${isWatched ? "on" : ""}">${isWatched ? "★ On watch list" : "☆ Add to watch list"}</button>
+          </div>
+          ${isWatched ? `<div class="reason-box"><textarea id="reasonInput" placeholder="Why are you keeping an eye on ${escapeHtml(detailTarget)}? (optional)">${escapeHtml(wl[detailTarget] || "")}</textarea></div>` : ""}
+          <div class="accom-section">
+            <div class="accom-label">Current Grade (${escapeHtml(STORE.currentQuarter)})</div>
+            ${privacyMode
+              ? `<div class="grade-hidden-note">Hidden — Privacy Mode is on.</div>`
+              : `<div class="grade-field-row"><input type="text" id="gradeInput" value="${escapeHtml(getGrade(currentClassId, detailTarget))}" placeholder="e.g. 83% B" /></div>`
+            }
+          </div>
+          <div class="accom-section">
+            <div class="accom-label">Accommodations</div>
+            <div class="watch-chip-row" id="accomChipRow"></div>
+          </div>
+          ${absenceDates.length > 0 ? `
+            <div class="accom-section">
+              <div class="accom-label">Absent — what they missed</div>
+              <ul style="margin:0;padding-left:18px;font-size:13px;">
+                ${absenceDates.slice().reverse().map((d) => {
+                  const lesson = lessonForDate(d);
+                  return `<li>${escapeHtml(formatDate(d))}${lesson ? ` — ${escapeHtml(lesson)}` : ""}</li>`;
+                }).join("")}
+              </ul>
+            </div>
+          ` : ""}
+        `}
+        <div class="log-form">
+          <label>Date<input type="date" id="logDate" value="${sessionDate}" /></label>
+          <label>Category<select id="logTag"></select></label>
+          <label class="field-note">Note<textarea id="logNote" placeholder="What happened..."></textarea></label>
+          <button class="primary" id="addEntryBtn">Add Entry</button>
+        </div>
+        <div class="entry-list" id="entryList"></div>
+      </div>
+    `;
+
+    document.getElementById("closeDetailBtn").addEventListener("click", () => {
+      detailTarget = null;
+      renderDetailZone();
+      renderGrid();
+    });
+
+    zone.querySelectorAll("[data-acmo-lap]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        acmoSetMark(currentClassId, sessionDate, Number(sel.getAttribute("data-acmo-lap")), detailTarget, sel.value);
+        renderGrid();
+        renderRecap();
+      });
+    });
+    zone.querySelectorAll("[data-acmo-set]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const [lap, id] = b.getAttribute("data-acmo-set").split("|");
+        const k = Number(lap);
+        const cur = acmoMark(currentClassId, sessionDate, k, detailTarget);
+        acmoSetMark(currentClassId, sessionDate, k, detailTarget, cur === id ? "" : id);
+        renderGrid();
+        renderRecap();
+        renderDetailZone();
+      });
+    });
+    zone.querySelectorAll("[data-acmo-act]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        acmoSetAct(currentClassId, sessionDate, Number(sel.getAttribute("data-acmo-act")), detailTarget, sel.value);
+        renderGrid();
+      });
+    });
+    zone.querySelectorAll("[data-pass-undo]").forEach((b) => {
+      b.addEventListener("click", () => passRemoveOne(detailTarget, b.getAttribute("data-pass-undo")));
+    });
+    const quickBtn = document.getElementById("acmoQuickNoteBtn");
+    if (quickBtn) quickBtn.addEventListener("click", () => {
+      const el = document.getElementById("acmoQuickNote");
+      if (!el.value.trim()) return;
+      const ls = acmoLessonForView(currentClassId, sessionDate);
+      const prefix = ls ? ls.title.replace(/^Unit 4 /, "") + ": " : "";
+      addLogEntry(currentClassId, detailTarget, sessionDate, "acmo", prefix + el.value.trim());
+      toast("Note saved for " + detailTarget);
+      renderRecap();
+      renderDetailZone();
+      renderGrid();
+      renderFullLog();
+    });
+
+    if (!isGeneral) {
+      document.getElementById("watchToggleBtn").addEventListener("click", () => {
+        toggleWatch(currentClassId, detailTarget);
+        renderRecap();
+        renderDetailZone();
+        renderGrid();
+      });
+      const reasonInput = document.getElementById("reasonInput");
+      if (reasonInput) {
+        reasonInput.addEventListener("blur", () => setWatchReason(currentClassId, detailTarget, reasonInput.value));
+      }
+
+      const gradeInput = document.getElementById("gradeInput");
+      if (gradeInput) {
+        gradeInput.addEventListener("blur", () => {
+          setGrade(currentClassId, detailTarget, gradeInput.value.trim());
+          renderGrid();
+        });
+      }
+
+      const accomRow = document.getElementById("accomChipRow");
+      const activeAccoms = getAccommodations(currentClassId, detailTarget);
+      ACCOMMODATIONS.forEach((acc) => {
+        const chip = document.createElement("span");
+        chip.className = "watch-chip" + (activeAccoms.includes(acc) ? " accom-on" : "");
+        chip.textContent = acc;
+        chip.addEventListener("click", () => {
+          toggleAccommodation(currentClassId, detailTarget, acc);
+          renderDetailZone();
+          renderGrid();
+        });
+        accomRow.appendChild(chip);
+      });
+    }
+
+    const tagSelect = document.getElementById("logTag");
+    NEW_ENTRY_TAGS.forEach((t) => {
+      const opt = document.createElement("option");
+      opt.value = t.id;
+      opt.textContent = t.label;
+      tagSelect.appendChild(opt);
+    });
+
+    document.getElementById("addEntryBtn").addEventListener("click", () => {
+      const date = document.getElementById("logDate").value || sessionDate;
+      const tag = tagSelect.value;
+      const noteEl = document.getElementById("logNote");
+      addLogEntry(currentClassId, detailTarget, date, tag, noteEl.value);
+      noteEl.value = "";
+      renderRecap();
+      renderDetailZone();
+      renderGrid();
+      renderFullLog();
+    });
+
+    const listEl = document.getElementById("entryList");
+    if (entries.length === 0) {
+      listEl.innerHTML = `<p class="empty-note">No entries yet.</p>`;
+    } else {
+      entries.forEach((l) => {
+        const tagInfo = TAGS.find((t) => t.id === l.tag) || TAGS[TAGS.length - 1];
+        const row = document.createElement("div");
+        row.className = "entry";
+        row.innerHTML = `
+          <div class="date-col">${formatDate(l.date)}</div>
+          <div class="body-col">
+            <span class="tag ${tagInfo.id}">${escapeHtml(tagInfo.label)}</span>
+            <div class="note-text">${escapeHtml(l.note)}</div>
+          </div>
+          <button class="del-btn" title="Delete">×</button>
+        `;
+        row.querySelector(".del-btn").addEventListener("click", () => {
+          deleteLogEntry(l.id);
+          renderRecap();
+          renderDetailZone();
+          renderGrid();
+          renderFullLog();
+        });
+        listEl.appendChild(row);
+      });
+    }
+  }
+
+  // ---------- full log for the class ----------
+
+  let showWatchOnly = false;
+
+  function renderFullLog() {
+    const zone = document.getElementById("fullLogZone");
+    if (!zone) return;
+    zone.innerHTML = `
+      <div class="full-log-panel">
+        <h2>All Log Entries — This Class <span id="entryCount" style="font-weight:400;color:#999;font-size:12px;"></span></h2>
+        <div class="log-filter-row">
+          <label><input type="checkbox" id="watchOnlyToggle" ${showWatchOnly ? "checked" : ""}/> Watch-listed students only</label>
+        </div>
+        <div class="entry-list" id="fullEntryList"></div>
+      </div>
+    `;
+    document.getElementById("watchOnlyToggle").addEventListener("change", (e) => {
+      showWatchOnly = e.target.checked;
+      renderFullEntryList();
+    });
+    renderFullEntryList();
+  }
+
+  function renderFullEntryList() {
+    const listEl = document.getElementById("fullEntryList");
+    const countEl = document.getElementById("entryCount");
+    if (!listEl) return;
+    const wl = getWatchlist(currentClassId);
+    let entries = classLogs(currentClassId).slice()
+      .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.createdAt - a.createdAt));
+    if (showWatchOnly) entries = entries.filter((l) => l.studentName !== "__general__" && wl.hasOwnProperty(l.studentName));
+    countEl.textContent = `(${entries.length})`;
+    listEl.innerHTML = "";
+    if (entries.length === 0) { listEl.innerHTML = `<p class="empty-note">No entries yet.</p>`; return; }
+    entries.forEach((l) => {
+      const tagInfo = TAGS.find((t) => t.id === l.tag) || TAGS[TAGS.length - 1];
+      const who = l.studentName === "__general__" ? "Whole class" : l.studentName;
+      const row = document.createElement("div");
+      row.className = "entry";
+      row.innerHTML = `
+        <div class="date-col">${formatDate(l.date)}</div>
+        <div class="body-col">
+          <strong style="font-size:13px;">${escapeHtml(who)}</strong>
+          <span class="tag ${tagInfo.id}">${escapeHtml(tagInfo.label)}</span>
+          <div class="note-text">${escapeHtml(l.note)}</div>
+        </div>
+        <button class="del-btn" title="Delete">×</button>
+      `;
+      row.querySelector(".del-btn").addEventListener("click", () => {
+        deleteLogEntry(l.id);
+        renderRecap();
+        renderDetailZone();
+        renderGrid();
+        renderFullLog();
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  // ---------- Excel export ----------
+
+  function loadSheetJS() {
+    if (window.XLSX) return Promise.resolve();
+    if (sheetJsPromise) return sheetJsPromise;
+    sheetJsPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Could not load Excel export library"));
+      document.head.appendChild(script);
+    });
+    return sheetJsPromise;
+  }
+
+  function buildFlatDataRows() {
+    const rows = [];
+
+    CLASS_ORDER.forEach((classId) => {
+      const roster = ROSTERS[classId];
+      const sectionLabel = roster.label;
+
+      // Absences
+      const att = STORE.attendance[classId] || {};
+      Object.keys(att).sort().forEach((date) => {
+        const names = absentNamesForDate(classId, date).sort();
+        names.forEach((name) => {
+          rows.push({ Date: date, Section: sectionLabel, Student: name, Type: "Absent", Category: "", Note: "" });
+        });
+      });
+
+      // Notes / log entries
+      const entries = STORE.logs.filter((l) => l.classId === classId)
+        .slice().sort((a, b) => (a.date > b.date ? 1 : a.date < b.date ? -1 : a.createdAt - b.createdAt));
+      entries.forEach((l) => {
+        const tagInfo = TAGS.find((t) => t.id === l.tag) || TAGS[TAGS.length - 1];
+        const who = l.studentName === "__general__" ? "Whole class" : l.studentName;
+        rows.push({ Date: l.date, Section: sectionLabel, Student: who, Type: "Note", Category: tagInfo.label, Note: l.note });
+      });
+    });
+
+    rows.sort((a, b) => (a.Date > b.Date ? 1 : a.Date < b.Date ? -1 : (a.Section > b.Section ? 1 : a.Section < b.Section ? -1 : 0)));
+    return rows;
+  }
+
+  function getSyncUrl() {
+    return STORE.syncUrl || "";
+  }
+
+  function setSyncUrl(url) {
+    STORE.syncUrl = url;
+    saveStore();
+  }
+
+  function syncToSheet() {
+    const btn = document.getElementById("syncBtn");
+    const oldText = btn ? btn.textContent : "";
+    let url = getSyncUrl();
+    if (!url) {
+      url = (window.prompt("Paste your Apps Script Web App URL (from Deploy > New deployment):", "") || "").trim();
+      if (!url) return;
+      setSyncUrl(url);
+    }
+    const rows = buildFlatDataRows();
+    if (btn) btn.textContent = "Syncing...";
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ rows }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.success) {
+          if (btn) btn.textContent = `Synced — ${data.added} new`;
+        } else {
+          if (btn) btn.textContent = "Sync error";
+          console.error("Sync error", data);
+        }
+        setTimeout(() => { if (btn) btn.textContent = oldText; }, 2500);
+      })
+      .catch((e) => {
+        console.error(e);
+        if (btn) btn.textContent = "Sync failed";
+        setTimeout(() => { if (btn) btn.textContent = oldText; }, 2500);
+      });
+  }
+
+  function saveStateToCloud() {
+    const btn = document.getElementById("saveCloudBtn");
+    const oldText = btn ? btn.textContent : "";
+    let url = getSyncUrl();
+    if (!url) {
+      url = (window.prompt("Paste your Apps Script Web App URL (from Deploy > New deployment):", "") || "").trim();
+      if (!url) return;
+      setSyncUrl(url);
+    }
+    if (btn) btn.textContent = "Saving...";
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "saveState", state: STORE }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.success) {
+          if (btn) btn.textContent = "Saved to Cloud ✓";
+        } else {
+          if (btn) btn.textContent = "Save error";
+          console.error("Cloud save error", data);
+        }
+        setTimeout(() => { if (btn) btn.textContent = oldText; }, 2500);
+      })
+      .catch((e) => {
+        console.error(e);
+        if (btn) btn.textContent = "Save failed";
+        setTimeout(() => { if (btn) btn.textContent = oldText; }, 2500);
+      });
+  }
+
+  async function loadStateFromCloud() {
+    const btn = document.getElementById("loadCloudBtn");
+    const oldText = btn ? btn.textContent : "";
+    let url = getSyncUrl();
+    if (!url) {
+      url = (window.prompt("Paste your Apps Script Web App URL (from Deploy > New deployment):", "") || "").trim();
+      if (!url) return;
+      setSyncUrl(url);
+    }
+    const confirmMsg = "This will replace everything currently in THIS copy (seating, notes, attendance, grades, flags) with whatever was last saved to the cloud from any device. This cannot be undone. Continue?";
+    if (!(await askConfirm(confirmMsg))) return;
+
+    if (btn) btn.textContent = "Loading...";
+    fetch(url + (url.includes("?") ? "&" : "?") + "action=loadState")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.success && data.state) {
+          const incoming = data.state;
+          STORE = {
+            layouts: incoming.layouts || {},
+            watchlist: incoming.watchlist || {},
+            logs: incoming.logs || [],
+            attendance: incoming.attendance || {},
+            attendanceTaken: incoming.attendanceTaken || {},
+            reminderDismissed: incoming.reminderDismissed || {},
+            flags: incoming.flags || {},
+            accommodations: incoming.accommodations || {},
+            grades: incoming.grades || { Q1: {}, Q2: {}, Q3: {}, Q4: {} },
+            currentQuarter: incoming.currentQuarter || "Q1",
+            syncUrl: url,
+            seatFormat: incoming.seatFormat || "",
+            appliedPlans: incoming.appliedPlans || {},
+            acmo: incoming.acmo || STORE.acmo || {},
+          };
+          migrateToRows(STORE);
+          applySeatPlans(STORE);
+          applyRosterFixes(STORE);
+          applyRosterFixes1021(STORE);
+          ensureAcmo(STORE);
+          saveStore();
+          if (btn) btn.textContent = "Loaded ✓";
+          render();
+        } else {
+          if (btn) btn.textContent = "Load error";
+          console.error("Cloud load error", data);
+        }
+        setTimeout(() => { if (btn) btn.textContent = oldText; }, 2500);
+      })
+      .catch((e) => {
+        console.error(e);
+        if (btn) btn.textContent = "Load failed";
+        setTimeout(() => { if (btn) btn.textContent = oldText; }, 2500);
+      });
+  }
+
+  function downloadBackup() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      layouts: STORE.layouts,
+      watchlist: STORE.watchlist,
+      logs: STORE.logs,
+      attendance: STORE.attendance,
+      attendanceTaken: STORE.attendanceTaken,
+      reminderDismissed: STORE.reminderDismissed,
+      flags: STORE.flags,
+      accommodations: STORE.accommodations,
+      grades: STORE.grades,
+      currentQuarter: STORE.currentQuarter || "Q1",
+      syncUrl: STORE.syncUrl || "",
+      seatFormat: STORE.seatFormat || "",
+      appliedPlans: STORE.appliedPlans || {},
+      acmo: STORE.acmo || {},
+    };
+    saveFile("Student_Tracker_Backup_" + todayStr() + ".json", JSON.stringify(payload, null, 2));
+  }
+
+  function exportToExcel() {
+    const btn = document.getElementById("exportBtn");
+    const oldText = btn ? btn.textContent : "";
+    if (btn) btn.textContent = "Preparing...";
+    loadSheetJS().then(() => {
+      const dataRows = buildFlatDataRows();
+      const wb = XLSX.utils.book_new();
+      const sheet = XLSX.utils.json_to_sheet(dataRows.length ? dataRows : [{ Date: "", Section: "", Student: "", Type: "", Category: "", Note: "" }]);
+      sheet["!cols"] = [{ wch: 12 }, { wch: 24 }, { wch: 20 }, { wch: 10 }, { wch: 16 }, { wch: 50 }];
+      XLSX.utils.book_append_sheet(wb, sheet, "Data");
+
+      const stamp = todayStr();
+      saveWorkbook(wb, `Student_Tracking_${stamp}.xlsx`);
+      if (btn) btn.textContent = "Exported ✓";
+      setTimeout(() => { if (btn) btn.textContent = oldText; }, 1500);
+    }).catch((e) => {
+      console.error(e);
+      if (btn) btn.textContent = "Export failed";
+      setTimeout(() => { if (btn) btn.textContent = oldText; }, 1500);
+    });
+  }
+
+  // ---------- init ----------
+
+  currentArrangement = getArrangement(currentClassId);
+  sessionDate = "2026-11-05"; // opens on the sample lesson day
+  render();
+  initCloud();
+})();
+</script>
+
+</body></html>
